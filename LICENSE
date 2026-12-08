@@ -5,9 +5,10 @@ Copyright (c) 2024–2026 https://github.com/cataseven. All rights reserved.
 This license governs the software distributed from the GitHub repository
 cataseven/Statistics-Graph-Chart-Card, consisting of the card bundle
 (statistics-graph-chart-card.js), its translations file (translations.js),
-and any other files published in the repository or its releases
-(collectively, the "Software"). The Software is distributed as a
-minified/protected bundle; its readable source code is not published.
+its source code, and any other files published in the repository or its
+releases (collectively, the "Software"). From version 2026.12.1 onward,
+the source code is published in the repository for reading. This does
+not make the Software open source.
 
 By downloading, installing, or using the Software you accept the terms
 below. If you do not accept them, do not use the Software.
@@ -18,7 +19,7 @@ below. If you do not accept them, do not use the Software.
    non-transferable license to download, install, and use the Software as
    a dashboard card within Home Assistant, on any number of your own
    installations, for personal purposes or for internal use within your
-   organization.
+   organization. You may also read the published source code.
 
 2. PERMITTED DISTRIBUTION CHANNELS
 
@@ -36,12 +37,9 @@ below. If you do not accept them, do not use the Software.
       mirror, sell, rent, sublicense, or otherwise distribute it, in
       whole or in part, inside or outside of any other product;
    b. modify, adapt, or create derivative works of the Software;
-   c. reverse engineer, decompile, disassemble, de-obfuscate, or
-      otherwise attempt to reconstruct or derive the readable source
-      code of the Software;
-   d. remove, alter, or obscure any copyright, version, or license
+   c. remove, alter, or obscure any copyright, version, or license
       notice contained in the Software;
-   e. use the name "Statistics Graph Chart Card", the author's name, or
+   d. use the name "Statistics Graph Chart Card", the author's name, or
       the repository identity to endorse or misrepresent the origin of
       any other software.
 
