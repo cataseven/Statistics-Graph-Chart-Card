@@ -65,9 +65,10 @@ below. If you do not accept them, do not use the Software.
 
    This license applies to every version of the Software released from
    v4.03 onward, unless a later version is expressly published under a
-   different license. Versions up to and including v4.02 were published
-   under the GNU General Public License v3.0; that license continues to
-   apply to those versions only.
+   different license. Versions before v4.03 were published under other
+   licenses, among them the Apache License 2.0 and the GNU General
+   Public License v3.0; each version stays under the license it was
+   published with.
 
 7. TERMINATION
 
