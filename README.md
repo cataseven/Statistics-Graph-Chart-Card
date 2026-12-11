@@ -18,8 +18,6 @@ If you like this card, feel free to ⭐ star the project on GitHub and share it 
 
 An awesome feature-rich custom card for [Home Assistant](https://www.home-assistant.io/) that combines a time-series graph with live state rows — all in a single card. Built with no external dependencies, fully configurable via the visual editor or YAML.
 
-> [!NOTE]
-> The card is free to use and installs via GitHub/HACS — see [LICENSE](LICENSE) for the terms.
 
 ---
 
