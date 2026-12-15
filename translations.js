@@ -1,4 +1,4 @@
-export const T_VERSION = "2027.01.1";
+export const T_VERSION = "2026.12.3";
 
 /*
    Statistics Graph Chart Card: translations
