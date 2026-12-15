@@ -18,7 +18,6 @@ If you like this card, feel free to ⭐ star the project on GitHub and share it 
 
 An awesome feature-rich custom card for [Home Assistant](https://www.home-assistant.io/) that combines a time-series graph with live state rows — all in a single card. Built with no external dependencies, fully configurable via the visual editor or YAML.
 
-
 ---
 
 ## 🖼️ Preview
@@ -106,7 +105,7 @@ An awesome feature-rich custom card for [Home Assistant](https://www.home-assist
 | 📉 | Logarithmic scale |
 | 🔍 | **Zoom brush** — click and drag on the graph to zoom into a time range; double-click steps back one zoom level, and repeated double-clicks unwind the way back to the full window; Shift + drag slides a zoomed graph sideways *(v4.09)* |
 | 🔽 | **Drill down** — click a single bucket to reload the card for just that period, then click again to go deeper. Double-click steps back out one level. Unlike zooming, this refetches history at the finer resolution the shorter window allows, so it shows detail the original chart did not contain. Picking a new period from the date or interval picker returns you to it |
-| 📌 | **Annotations** — add threshold lines, event markers, time span highlights, and comfort zone bands to the graph. Entity-driven or manual timestamps, with per-annotation opacity and Jinja2 template support. Entity-driven spans and events can also match an entity's `attribute` instead of its state *(v4.03)* |
+| 📌 | **Annotations** — add threshold lines, event markers, time span highlights, and comfort zone bands to the graph. Entity-driven or manual timestamps, with per-annotation opacity and Jinja2 template support. Entity-driven spans and events can also match an entity's `attribute` instead of its state *(v4.03)*. A span can also fill only the area under a line *(v2027.01.1)*: the temperature while the thermostat is heating, or the battery level while it is charging |
 | 🔄 | **Tooltip sync** — hover one card and see crosshairs on all synced cards, with optional named groups |
 | 🔍 | **Zoom sync** — brush-zoom on one card and every other card in the group jumps to the same time window (double-click anywhere to reset them all) |
 | ↔️ | **Scroll sync** — horizontal scrolling stays in lock-step across all cards in the same group, even when their `hours_to_show` differ |
@@ -126,7 +125,7 @@ An awesome feature-rich custom card for [Home Assistant](https://www.home-assist
 | 🏷️ | **Compact Legend** — color-coded entity name key below the graph with configurable position (left, center, right). Click any legend item to temporarily hide that entity from the graph, or to show only that one *(v2026.12.1)* |
 | 📊 | **Per-entity legend stats** — choose any combination of Min, Avg, Max, Sum, Last and Live for each entity's legend row, with or without the unit. Click to toggle entity visibility |
 | 🏷️ | **Vertical axis labels** — optional vertical unit labels on the left and right edges of the graph. Defaults to the entity's unit of measurement, with custom text override |
-| 🕐 | **Smart X-axis labels** — when the time range spans multiple days, midnight ticks automatically show the date (e.g. "28 Mar") while other ticks show `HH:mm`. Tick density adapts to label width and font size. These are the card's own labels (Date Format *Default*); a picked Date Format is printed on every label instead *(v2026.12.1)* |
+| 🕐 | **Smart X-axis labels** — when the time range spans multiple days, midnight ticks automatically show the date (e.g. "28 Mar") while other ticks show `HH:mm`. Tick density adapts to label width and font size. These are the card's own labels (Date Format *Default*); a picked Date Format is printed on every label instead *(v2026.12.1)*, at midnight only its date *(v2026.12.2)* |
 | ⬇️ | **Bottom state rows** — place entity state rows below the graph instead of above with `bottom-left`, `bottom-center`, `bottom-right` alignment |
 | 📏 | **Grid aligned to tick marks** — horizontal grid lines match Y axis tick values exactly |
 | 🔀 | **Value Transform** — apply a JavaScript expression to every data point using `x`, `first`, `min`, `max`, `avg`, `last`, `index`, plus the time variables `t`, `now`, `hour` and `weekday` *(v4.04)* — ideal for normalize-to-zero, splitting sensors, percentage calculations, and time-of-day filters such as `return t <= now ? null : x` to hide a forecast's past |
@@ -169,8 +168,10 @@ An awesome feature-rich custom card for [Home Assistant](https://www.home-assist
 | 🎨 | **Custom axis colors** — `y_axis_color`, `x_axis_color`, and `x_axis_date_color` let you color-match the axis labels and tick marks to your dashboard theme; `axis_style: native` makes the axes, grid and per-entity legend look exactly like Home Assistant's own charts *(v4.03, legend added in v4.04)* |
 | ✨ | **Bar hover highlight** — bars brighten on mouse hover so it's obvious which bar a tooltip refers to, especially in stacked or multi-entity charts. On mobile, the highlight persists while the finger is held down via a JS-managed class (CSS `:hover` is unreliable on touch devices) |
 | ✨ | **Period highlight** — on bar charts, hovering a bar shades the background band of that whole period so it's clear where each period starts and ends, even with several entities side by side. Toggle with `period_highlight` and recolor with `period_highlight_color`; works with or without the tooltip |
+| 📊 | **Period bars** *(v2027.01.1)* — bars fill the whole period they stand for, as on Home Assistant's Energy dashboard: with `group_by: hour` the 12:00 bar stands between the 12:00 and 13:00 labels, a line meets its bar in the middle, and the tooltip names the period (*Oct 5, 12:00 – 13:00*). Works without any setting for hourly, multi-hour, daily and weekly bars; `period_bars: false` centers them on their start time instead |
 | 🎨 | **Color templates** — all color fields (`color`, `icon_color`, `state_color`, `point_colors`, axis/grid colors) accept Jinja2 `{{ }}` templates evaluated server-side by HA via `render_template` WebSocket subscriptions. Use a central `sensor.entity_colors` to manage all entity colors from one place. In the editor, the color picker automatically dims when a template is detected |
 | 📅 | **`graph_start: tomorrow`** — sets the graph window to tomorrow 00:00 → end of day, perfect for displaying next-day spot prices (Nord Pool, EPEX, Tibber) via `data_attribute`. The window extends into the future automatically without requiring `show_full_period` |
+| 📅 | **`graph_span`** *(v2027.01.1)* — how long the window runs from `graph_start`: `graph_start: day` + `graph_span: 2d` shows today and tomorrow from 00:00 to 24:00, for spot prices and forecasts of today and tomorrow in one chart. Days, weeks and months follow the calendar |
 | 📏 | **Grid customization** — per-axis control over grid line appearance: `y_grid_style` / `x_grid_style` (dashed, solid, dotted, long-dash), `y_grid_width` / `x_grid_width` (thickness in px), `y_grid_color` / `x_grid_color` (any CSS color or template), and `y_grid_opacity` / `x_grid_opacity` to dial the grid up or down without retyping rgba colors. All configurable from the editor's Y Axis and X Axis tabs |
 | 📱 | **Mobile touch improvements** — tooltip appears instantly on first tap (no finger movement needed). Long-press (600ms) + drag activates brush zoom; a quick slide shows the tooltip. Bar highlights persist while the finger is held down |
 | 🥧 | **Pie/Radial decimals** — entity `decimals` setting now controls the precision of percentage labels in slice labels, tooltips, and radial bar overlays — not just the value display |
@@ -284,18 +285,19 @@ These options apply to the whole card.
 | `align_header` | string | `"left"` | Header alignment: `left` / `center` / `right` |
 | `state_layout` | string | `"default"` | State row layout: `default` (vertical stack) or `horizontal`. Horizontal flows entities side by side in a single row, wrapping if needed. Left/center/right placement of individual rows is per entity, via `align_state`. |
 | `chart_align` | string | `"center"` | Where the Ranking chart sits in the card. `center` (default) uses the full width. `left` and `right` draw it in 65 % of the width (at least 280 px) against the left or right edge; `right` also mirrors it — bars grow from right to left with the names on the right. The name column sizes itself within that area. Ranking mode only. |
-| `hours_to_show` | number | `24` | Hours of history to load and display. Ignored whenever `graph_start` is set (`day`, `tomorrow`, `week`, `month`, `year`) — the anchored period defines the range instead. Fractions work: `0.5` = the last 30 minutes, `0.25` = 15 minutes (the editor's *Hours to Show* field takes them too); with the interval picker such a range gets a button of its own (`30m`, `45m`). |
+| `hours_to_show` | number | `24` | Hours of history to load and display. Ignored whenever `graph_start` is set (`day`, `tomorrow`, `week`, `month`, `year`) — the anchored period defines the range instead, or [`graph_span`](#graph-span-today-and-tomorrow-in-one-chart-v2027011) *(v2027.01.1)*. Fractions work: `0.5` = the last 30 minutes, `0.25` = 15 minutes (the editor's *Hours to Show* field takes them too); with the interval picker such a range gets a button of its own (`30m`, `45m`). |
 | `points_per_hour` | number | `2` | Data points fetched per hour (global default). Integer only. The editor offers the common divisors of 60 (1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60) so buckets tile an hour cleanly; YAML still accepts any integer. On a series drawn from long-term statistics the bucket is never finer than the statistics row the card requested — 5 minutes up to 7 days, 1 hour up to 90 days (up to a year on rolling views: the interval picker, `hours_to_show` and the date picker's *Last …* views), 1 day beyond — so a finer value is raised to the row period (`group_by: interval` only; calendar and `Nh` groupings are unaffected). Beyond 90 days a rolling view uses whole-hour buckets on round clock times — 3 h at 6 months and 6 h at a year on a wide card, longer on narrow cards — so no bucket is ever skipped *(v4.09)*. |
 | `auto_scale_points` | boolean | `false` | Automatically pick bucket size and `group_by` based on the visible time window. Falls back to the configured values when any entity uses `offset`, `forecast_horizon`, `data_attribute` or `solar_forecast`. See [Auto Scale Points](#-auto-scale-points). |
 | `auto_scale_rules` | list | `null` | Custom thresholds for Auto Scale — only active when `auto_scale_points: true`. Each rule maps a visible period to a bucketing: `up_to_hours` (number, required), `group_by` (same values as the main `group_by` — `interval`, `hour`, any `Nh` like `2h`, `date` [`day` is accepted as an alias], `week`, `month`, `year`, `raw`), and an optional `points_per_hour` (only meaningful for `group_by: interval`). The smallest matching threshold wins; periods beyond every threshold fall back to the built-in auto scale. While Auto Scale is on, the resolved rule fully overrides the main `group_by` (bucketing **and** data fetching); the main value only applies when Auto Scale is off. See [Auto Scale Points](#-auto-scale-points). |
 | `height` | number / `auto` | `150` | Graph area height in pixels. Set to `auto` (or leave the editor's Height field empty) to fill the space the card is given instead — a **Sections** grid cell, or the whole view in a **Panel** view *(v4.03)*. See [Sections Auto-height](#-sections-auto-height). In State Timeline mode the card is as tall as its rows instead *(v4.08)*; a sparkline card with `height: auto` is as tall as its rows too, and fills a Sections cell that has a numeric `rows` *(v4.09)*. |
-| `group_by` | string | `"interval"` | Bucketing strategy: `interval` / `hour` / `2h` / `3h` / `4h` / `6h` / `12h` (any `Nh` works) / `date` / `week` / `month` / `year` / `raw`. Multi-hour values create fixed-width buckets aligned like `hour`: bucket edges sit on local midnight and every N hours after it in the card's time zone (`6h` → 00:00, 06:00, 12:00, 18:00), also across a DST change. When set to `week`, `month`, or `year`, data is fetched using native HA statistics periods for accuracy and performance. See [Long-Range Views](#-long-range-views). `raw` skips bucketing entirely — every recorded sample is drawn at its exact timestamp and `points_per_hour` is ignored — ideal for step charts of binary/state sensors. See [Raw Grouping](#-raw-grouping-group_by-raw). Since v4.05 an entity may carry its own `group_by`; the chart's grid is then the finest grouping in use and coarser series are drawn as calendar cells on it (e.g. monthly bars behind daily values) — see [Mixing groupings in one chart](#mixing-groupings-in-one-chart-v405). |
+| `group_by` | string | `"interval"` | Bucketing strategy: `interval` / `hour` / `2h` / `3h` / `4h` / `6h` / `12h` (any `Nh` works) / `date` / `week` / `month` / `year` / `raw`. Multi-hour values create fixed-width buckets aligned like `hour`: bucket edges sit on local midnight and every N hours after it in the card's time zone (`6h` → 00:00, 06:00, 12:00, 18:00), also across a DST change. When set to `week`, `month`, or `year`, data is fetched using native HA statistics periods for accuracy and performance. See [Long-Range Views](#-long-range-views). `raw` skips bucketing entirely — every recorded sample is drawn at its exact timestamp and `points_per_hour` is ignored — ideal for step charts of binary/state sensors. See [Raw Grouping](#-raw-grouping-group_by-raw). Since v4.05 an entity may carry its own `group_by`; the chart's grid is then the finest grouping in use and coarser series are drawn as calendar cells on it (e.g. monthly bars behind daily values) — see [Mixing groupings in one chart](#mixing-groupings-in-one-chart-v405). Bars grouped by `hour`, `2h` … `24h`, `date` or `week` fill their whole period, so the 12:00 bar of an hourly chart stands between the 12:00 and 13:00 labels *(v2027.01.1)* — see [Period Bars](#-period-bars). |
 | `update_interval` | number | `null` | Auto-refresh interval in seconds (minimum 5 — lower values are raised to 5 to protect your database). Empty = HA events plus a gentle background refresh; `0` disables background polling entirely. *(0 = off since v4.01)* |
 | `data_source` | string | `"auto"` | Where the card reads its data from: `auto` (raw history for short windows, statistics for long ones; a date-picker view of a day or less within the last ~10 days counts as a short window *(v4.04)*; a short window whose raw history does not cover its start falls back to statistics for that sensor *(v4.06)* — and since **v4.02** it auto-detects flood-level sensors: on a window of at least 6 hours, a history response over 5,000 rows and 200 rows/hour flips that sensor to statistics, remembered in the browser for 7 days, with a one-time console note. A flagged sensor still falls back to raw history whenever you ask for finer detail than statistics can give — a window of 12 hours or less bucketed below the 5-minute statistics period *(v4.03)*), `statistics` (always route through long-term statistics when available — measured 287 rows/33 ms vs 21,995 rows/1.7 s for the same 24 h window of a websocket price feed), or `history` (force raw history; also opts an entity out of the auto-detection). Statistics values come from 5-minute buckets, so they are close but not tick-identical, and their averages are weighted by time (Home Assistant's `mean`) while raw history averages each recorded reading once — a sensor that changes rarely can therefore show a different `avg` on a 24-hour card (raw history) than on a 48-hour card (statistics). Also available **per entity** (`entities[].data_source`). YAML only. *(v4.01, auto-detection v4.02)* |
 | `debug_fetch` | boolean | `false` | Log every backend fetch to the browser console (`[sgc fetch]` — entities, transport (`ws` / `rest`), row count, duration, cache/inflight hits). For diagnosing database load. YAML only. *(v4.01)* Since **v4.03** raw history is requested over the WebSocket (`history/history_during_period`) like Home Assistant's own history cards, so it no longer produces *"invalid authentication"* log entries when an access token expires mid-session; the REST history API is used only as a fallback on very old Home Assistant builds. |
-| `extended_window_multiplier` | number | `null` | *(new in v3.29)* Scrollback for the selected period: renders N× the period and opens scrolled to the newest part — the screen shows exactly the period you picked (same scale and buckets as without scrolling) and you can scroll back through the extra history. Follows the date picker: a Week view with `2` keeps one extra week scrollable behind the current one; the picker's header and arrows stay on the selected period. `1`/empty = off. Overrides `max_visible_interval` while active. Timeline mode. |
+| `extended_window_multiplier` | number | `null` | *(new in v3.29)* Scrollback for the selected period: renders N× the period and opens scrolled to the newest part — the screen shows exactly the period you picked (same scale and buckets as without scrolling) and you can scroll back through the extra history. Follows the date picker: a Week view with `2` keeps one extra week scrollable behind the current one; the picker's header and arrows stay on the selected period. `1`/empty = off. Overrides `max_visible_interval` while active. With `graph_span` one period is the span *(v2027.01.1)*. Timeline mode. |
 | `bar_spacing` | number | `4` | Gap between bar columns in pixels. Timeline mode only. |
-| `bar_corner_radius` | number | `null` (auto) | Corner radius of bars in pixels. Unset = automatic (up to 5 px, and never more than half the bar's width **or height**, so short bars no longer turn into ovals). `0` = square corners (negative values count as `0`). In `stacked` charts only the outer end of each stack is rounded (up to the outer segment's own height) — the segments below stay square, so a stack reads as one bar; a stack with a single bar series keeps all four corners, unless an inverted (`invert: true`) series stacks against it — then both are square at the zero line and read as one bar through zero *(v4.05)*. Timeline mode only; also in the editor's Chart tab, below Bar Spacing. *(v4.03)* |
+| `bar_corner_radius` | number | `null` (auto) | Corner radius of bars in pixels. Unset = automatic (up to 5 px, and never more than half the bar's width **or height**, so short bars no longer turn into ovals). `0` = square corners (negative values count as `0`). In `stacked` charts only the outer end of each stack is rounded (up to the outer segment's own height) — the segments below stay square, so a stack reads as one bar; a stack with a single bar series keeps all four corners, unless an inverted (`invert: true`) series stacks against it — then both are square at the zero line and read as one bar through zero *(v4.05)*. Timeline mode only; also in the editor's X Axis tab, below Bar Spacing. *(v4.03)* |
+| `period_bars` | boolean | `true` | *(v2027.01.1)* Bars fill the whole period they stand for, as on Home Assistant's Energy dashboard: with `group_by: hour` the 12:00 bar stands between the 12:00 and 13:00 labels. Applies when the card is grouped by `hour`, `2h` … `24h`, `date` or `week`; `interval` and `raw` bars are always centered on their start time, and month and year bars fill their month or year anyway. Lines, dots and data labels of the same grouping sit in the middle of their period, so a line meets its bar there; a `step` next to bars covers its bar from edge to edge; the tooltip names the period (*Oct 5, 12:00 – 13:00*). The CSV export, extrema and record times and the state row keep the start of the period. Set `false` to center the bars on the time their period starts instead, so that the 12:00 bar sits on the 12:00 label. Needs a bar entity; Timeline mode only. YAML only. See [Period Bars](#-period-bars). |
 | `stacked` | boolean | `false` | Stack entities on top of each other. Timeline mode only. Each entity can override it with its own `stacked` *(v4.07)*: `false` keeps that entity out of every stack on a stacked card, `true` stacks it on a card without this toggle. See [Stacked Mode](#-stacked-mode). |
 | `min_bound_range` | string/number | `null` | Minimum span of the primary Y axis. Also accepts an entity ID (e.g. `input_number.axis_span`) — the axis re-snaps the moment that helper changes, and a state that isn't a number means no minimum span. The editor field takes it too — it is free text, like the other bound fields. *(entity support new in v4.04)* |
 | `min_bound_range_secondary` | string/number | `null` | Minimum span of the secondary Y axis. When combined with a locked `lower_bound_secondary` / `upper_bound_secondary`, the range grows only away from the locked edge — it won't push a locked bound past zero. Also accepts an entity ID, same rules as `min_bound_range`. *(entity support new in v4.04)* |
@@ -346,15 +348,15 @@ These options apply to the whole card.
 | `x_grid_color` | string | `null` | Color of vertical grid lines. Accepts any CSS color, variable, or `{{ }}` template — e.g. `var(--divider-color)` ties the grid to the active theme (the default is a neutral grey that works on light and dark themes alike). *(v4.03)* Everything else — picker buttons, bar highlights, trend arrows, zoom brush, band labels — now follows the theme's own variables (`--text-primary-color`, `--primary-text-color`, `--success-color` / `--error-color`, `--primary-color`) without configuration. |
 | `x_grid_opacity` | number | `0.15` | Opacity of vertical grid lines, from `0` (invisible) to `1` (fully opaque). |
 | `show_tooltip` | boolean | `true` | Show hover tooltip with crosshair. To leave individual entities out of it, use the entity option `hide_on_tooltip` *(v2026.12.1)*. |
-| `show_tooltip_total` | boolean | `true` | Controls total/summary displays across chart modes. Timeline: Total row in tooltip — the unit is appended when every listed entity shares it (e.g. *"6.20 kWh"*); entities with `hide_on_tooltip: true` are not counted. Pie/Polar Area: total in donut center (off = full pie). Radial Bar: average in center. Ranking: percentage labels on bars and Share row in tooltip. Waterfall: Running total row in tooltip. Histogram: Share row (the bin's share of all samples) in tooltip. Not used in Scatter. |
-| `tooltip_stacked_total` | boolean | `true` | When the chart is `stacked` with 2+ stack groups, adds a per-group total row to the tooltip — labelled with the group name (e.g. *"Apples Total"*) — for each named group. Independent of `show_tooltip_total`: with both on, the tooltip shows the per-group totals **and** the grand Total of all entities. Timeline mode. See [Stacked Groups](#stacked-groups). |
-| `tooltip_match_axis` | boolean | `false` | Format the tooltip's date header like the X-axis labels. When the axis prints a pattern (`datetime_format` or `x_axis_datetime_format`), the header prints the same pattern for the hovered point. When the axis keeps the card's own labels (Default, `x_axis_datetime_format: system`, or a pattern that cannot tell neighbouring labels apart), long-range views show e.g. *"May 26"* instead of a full timestamp, and a time is never appended to a date: Month / Year / day views show the date only, intraday (hour) views show the clock only. Timeline mode. |
+| `show_tooltip_total` | boolean | `true` | Controls total/summary displays across chart modes. Timeline: *Total* row in the tooltip, adding up the listed entities as soon as there are at least two values to add *(v2027.01.1)* — the unit is appended when all the added values share it (e.g. *"6.20 kWh"*). Not counted are [comparisons](#-period-comparison), entities with `hide_on_tooltip: true`, rows that show a state such as *open*, and daily, weekly, monthly or yearly bars on a chart with a finer grouping, such as a `date` bar on an hourly card (unless the tooltip lists only such bars, all with the same grouping). The totals of stack groups, such as *"Apples Total"*, have their own option: `show_tooltip_total: false` does not hide them, `tooltip_stacked_total: false` does. Pie/Polar Area: total in donut center (off = full pie). Radial Bar: average in center. Ranking: percentage labels on bars and Share row in tooltip. Waterfall: Running total row in tooltip. Histogram: Share row (the bin's share of all samples) in tooltip. Not used in Scatter. |
+| `tooltip_stacked_total` | boolean | `true` | When the chart is `stacked` with 2+ stack groups, adds a per-group total row to the tooltip — labelled with the group name (e.g. *"Apples Total"*) — for each named group that lists at least two values *(v2027.01.1)*. Independent of `show_tooltip_total`: with both on, the tooltip shows the per-group totals **and** the grand Total of all entities; for a tooltip without any total, switch both off. Timeline mode. Editor: Overlay tab → *Tooltip* → *Stacked Group Totals*, next to *Tooltip Total*. See [Stacked Groups](#stacked-groups). |
+| `tooltip_match_axis` | boolean | `false` | Format the tooltip's date header like the X-axis labels. When the axis prints a pattern (`datetime_format` or `x_axis_datetime_format`), the header prints the same pattern for the hovered point, at midnight only its date *(v2026.12.2)*. When the axis keeps the card's own labels (Default, `x_axis_datetime_format: system`, or a pattern that cannot tell neighbouring labels apart), long-range views show e.g. *"May 26"* instead of a full timestamp, and a time is never appended to a date: Month / Year / day views show the date only, intraday (hour) views show the clock only. Over a bar that fills its whole [period](#-period-bars) the header names that period in the axis texts, e.g. *12:00 – 13:00* *(v2027.01.1)*. Timeline mode. |
 | `crosshair` | boolean | `false` | Crosshair pins: a tap or click on the graph pins a crosshair at that time, the tooltip stays on screen and the pin can be dragged; once all pins are placed, a tap on empty graph area clears them. While on, a tap places a pin instead of drilling down *(v4.03)* |
 | `crosshair_pins` | number | `1` | How many pins can be placed: `1`, or `2` to compare two points in time (tooltip shows A → B per series plus a Total A → B row) *(v4.03)* |
 | `crosshair_delta` | boolean | `true` | With two pins, add a Δ row per series (change from A to B as value and percent) and the Δ in the Total row *(v4.03)* |
 | `crosshair_legend` | boolean | `false` | Also show the pinned values (and the delta) next to each legend entry *(v4.03)* |
 | `tooltip_order` | string | `"default"` | Order of the entity rows inside the tooltip: `default` (configuration order, first entity on top), `reverse` (bottom-to-top — matches a stacked chart's visual order so the topmost stacked segment is listed first), `alphabetic` (A→Z by display name), `descending` *(v2026.12.1)* (by the value at that moment, highest on top) or `ascending` *(v2026.12.1)* (lowest on top). Sorted by value, states come after the numbers and [comparisons](#-period-comparison) stay together below them; with two crosshair pins, the value at the later one counts. The Total row, when shown, always stays at the bottom. Timeline mode. |
-| `period_highlight` | boolean | `false` | Highlight the period under the cursor on bar charts. Hovering a bar shades a background band spanning that whole period, making it easy to see where each period begins and ends — especially with multiple entities drawn side by side. Works whether or not `show_tooltip` is enabled. Timeline mode, bar charts. See [Period Highlight](#-period-highlight). |
+| `period_highlight` | boolean | `false` | Highlight the period under the cursor on bar charts. Hovering a bar shades a background band spanning that whole period, making it easy to see where each period begins and ends — especially with multiple entities drawn side by side. Works whether or not `show_tooltip` is enabled. On an hourly chart the band runs from one hour label to the next, like the [bars](#-period-bars) *(v2027.01.1)*. Timeline mode, bar charts. See [Period Highlight](#-period-highlight). |
 | `period_highlight_color` | string | `null` | Color of the period-highlight band. Accepts any CSS color (hex, rgba, name) or variable; you can also theme it globally with the `--sgc-period-highlight-color` CSS variable. Leave empty for a subtle theme grey. Requires `period_highlight: true`. |
 | `show_y_axis` | boolean | `true` | Show primary (left) Y axis value labels. Available in Timeline and Scatter modes. |
 | `show_y2_axis` | boolean | `false` | Show secondary (right) Y axis value labels independently. **Hidden by default** — enable it to show right-side labels. Only relevant when at least one entity uses `y_axis: secondary`; those entities stay plotted even while the axis labels are hidden. |
@@ -363,10 +365,11 @@ These options apply to the whole card.
 | `show_y_ticks` | boolean | `false` | Draw small tick marks at each Y-axis label position. |
 | `graph_start_hour` | number / entity | `null` | Daily start hour filter. Points before this hour each day are hidden, creating natural line breaks between days (hours are evaluated in the card's display time zone — `time_zone` — the same clock the X axis uses). Accepts a fixed number (`6` = 06:00, `6.5` = 06:30) or a sensor entity ID (`sensor.sunrise_hour`) for dynamic values. Works with Date Picker: in Day mode trims the X-axis, in Week/Month/Year modes filters per day. See [Dynamic Graph Hours](#-dynamic-graph-hours). |
 | `graph_end_hour` | number / entity | `null` | Daily end hour filter. Points after this hour each day are hidden. Same format as `graph_start_hour`. Use with `sensor.sunset_hour` for sunrise-to-sunset views. |
-| `graph_start` | string | `null` | Snaps the graph start to a calendar boundary: `day` (today 00:00 — shown as *Today* in the editor; `today` is accepted as an alias), `tomorrow` (tomorrow 00:00 — ideal for next-day spot prices via `data_attribute`), `week` (Monday 00:00), `month` (1st of month), `year` (Jan 1st). When set to `tomorrow`, the window automatically extends to cover the full next day even without `show_full_period`. Ignored when the interval picker is active. See [Long-Range Views](#-long-range-views). |
+| `graph_start` | string | `null` | Snaps the graph start to a calendar boundary: `day` (today 00:00 — shown as *Today* in the editor; `today` is accepted as an alias), `tomorrow` (tomorrow 00:00 — ideal for next-day spot prices via `data_attribute`), `week` (first day of your week, 00:00), `month` (1st of month), `year` (Jan 1st). When set to `tomorrow`, the window automatically extends to cover the full next day even without `show_full_period`. `graph_span` sets how long the window runs from that start *(v2027.01.1)*. Ignored when the interval picker is active. See [Long-Range Views](#-long-range-views). |
+| `graph_span` | string | `null` | *(v2027.01.1)* How long the window runs from `graph_start`: `48h`, `2d`, `1w`, `1mo`, `1y`. Days, weeks and months follow the calendar in the card's time zone, so `2d` from `day` ends at 00:00 the day after tomorrow, also on a clock change; `48h` is exactly 48 hours. With `show_full_period: true`, and always with `graph_start: tomorrow`, the X axis runs to the end of the span; otherwise the axis ends at now and runs on as far as `data_attribute` or `solar_forecast` values reach, up to the end of the span (a row with a positive `forecast_horizon` still extends the axis by its hours, as with `graph_start`). At most 10 years. `extended_window_multiplier` and `compare: previous_period` count in spans. Only with `graph_start`; ignored while the date picker, `energy_date_sync` or the interval picker sets the window. See [Graph Span](#graph-span-today-and-tomorrow-in-one-chart-v2027011). |
 | `year_start_month` | number | `null` | First month of the **Year** period, `1`–`12` *(v4.05)*. Unset or `1` keeps the calendar year. `7` makes the Year run from 1 July to 30 June: the date picker's Year view, its *This Year* / *Last Year* presets and `graph_start: year` all use that window, the picker header reads `2026/27`, the arrows step by that period and `compare: last_year` / `previous_period` line up with it. Month and week periods, `group_by` buckets and the X-axis are not affected. Out-of-range values are ignored. Editor: Calendar → Time Window → *Year Starts On*. |
 | `year_start_day` | number | `null` | *(v2026.12.1)* Day of the month on which the **Year** period starts, `1`–`31`. Goes with `year_start_month` (unset = January); unset or `1` means the first of that month. `year_start_month: 1` with `year_start_day: 14` makes the Year run from 14 January to 13 January. In a month that is shorter, the Year starts on its last day. With `group_by: month` both parts of that month are drawn, 14–31 January at the start of the chart and 1–13 January at the end. Out-of-range values are ignored. Editor: Calendar → Time Window → *Year Starts On*. |
-| `show_full_period` | boolean | `false` | Extends the X-axis to cover the full calendar period instead of stopping at "now". A dashed vertical line marks the current time. Works with `graph_start` (week/month/year) and `energy_date_sync`. Not required for `graph_start: tomorrow` — that extends automatically. See [Show Full Period](#-show-full-period). *(v4.03)* In calendar-bucketed views (day points in a week, month…) a line or area whose last bucket is complete — a previous-period comparison, or the main series of a finished period — is drawn flat to the end of that bucket so it reaches the right edge; the live series still stops at *now* (on a card that also draws bars grouped by `hour`, `2h` … `24h`, `date` or `week`, its point for the running period sits on the centre of that period's bar *(v4.09)*), and the extension is drawing only (tooltips, statistics, markers and CSV ignore it). |
+| `show_full_period` | boolean | `false` | Extends the X-axis to cover the full calendar period instead of stopping at "now". A dashed vertical line marks the current time. Works with `graph_start` (week/month/year) and `energy_date_sync`. Not required for `graph_start: tomorrow` — that extends automatically. With `graph_span` the axis runs to the end of the span *(v2027.01.1)*. See [Show Full Period](#-show-full-period). *(v4.03)* In calendar-bucketed views (day points in a week, month…) a line or area whose last bucket is complete — a previous-period comparison, or the main series of a finished period — is drawn flat to the end of that bucket so it reaches the right edge; the live series still stops at *now* (on a card that also draws bars grouped by `hour`, `2h` … `24h`, `date` or `week`, its point for the running period sits on the centre of that period's bar *(v4.09)*), and the extension is drawing only (tooltips, statistics, markers and CSV ignore it). |
 | `card_background_color` | color | `null` | Custom background color for the card. Accepts any CSS color (hex, rgba, name). Use `rgba(R, G, B, A)` for translucent cards. Replaces `card_mod` workarounds — this value persists across re-renders. |
 | `card_padding` | string/number | `null` | Inner spacing of the card. Accepts a single number (treated as px) or any CSS shorthand like `8px 16px` or `0`. Leave empty for theme default. |
 | `card_border_radius` | string/number | `null` | Roundness of the card corners. Accepts a number (px) or any CSS value like `12px`, `1rem`, `0`. Leave empty for theme default. |
@@ -397,7 +400,7 @@ These options apply to the whole card.
 | `state_strip_titles` | boolean | `false` | *(new in v4.05)* Write each state strip's name on a small line directly above its band — the same name the legend and tooltip show, so stacked strips can be told apart without the legend. Each title adds its own height to the strip block; titles are dropped automatically when the card is too short for them. Give an entity `name: ""` to leave only that strip untitled. Editor: Chart → Visual Options → *Strip Titles* (shown when an entity uses `graph_type: state_strip`). |
 | `state_strip_title_font_size` | number | `null` (10) | *(new in v4.05)* Font size in pixels of the strip titles, 6–40. Long names are shortened with an ellipsis to the plot width. Editor: Chart → Visual Options → *Title Size*. |
 | `state_strip_title_position` | string | `"above"` | *(new in v4.05)* Where the strip name goes: `above` writes it on its own line over the band; `left` puts it in the Y-axis column beside the band — no extra height, but the name is cut to the column width with an ellipsis (≈ 5–6 characters at the default size), so keep left names short. With `show_y_axis: false` there is no column and left titles are not drawn. Editor: Chart → Visual Options → *Title Position*. |
-| `state_timeline_corner_radius` | number | `3` | Roundness of state_timeline segment corners, in pixels. `0` = sharp edges. Larger values produce rounder / pill-shaped segments (capped at half the row height). State Timeline mode only. Advanced users can also target the `sgc-stl-cell` CSS class from `card_mod` for per-state styling. |
+| `state_timeline_corner_radius` | number | `3` | Roundness of state_timeline segment corners, in pixels. `0` = sharp edges. Larger values produce rounder / pill-shaped segments (capped at half the row height). State Timeline mode, and in YAML also the bands of state strips (`graph_type: state_strip`) on a Timeline card. Advanced users can also target the `sgc-stl-cell` CSS class from `card_mod` for per-state styling. |
 | `state_timeline_show_labels` | boolean | `true` | Show the state labels drawn inside state_timeline segments. Set to `false` for clean, label-free color bands — the tooltip still names each state on hover. Labels only render in segments wide enough to fit them anyway. Accepts `{{ }}` templates — see [Template Toggles](#-template-toggles-boolean-templates). State Timeline mode only. |
 | `state_timeline_label_font_size` | number | `10` / `11` | Font size in pixels (6–40) of the state label inside each state_timeline segment **and of the entity name in the label column on the left** *(v3.32)*. Defaults differ when unset: 10 inside segments, 11 for entity names. Both budgets scale with it — segments show fewer characters with an ellipsis, entity names wrap onto up to three lines and rows grow to fit. The segment label additionally requires `state_timeline_show_labels`. State Timeline mode only. *(v3.31)* |
 | `state_timeline_row_height` | number | `null` (auto) | Height of each state_timeline row in pixels, 24–160. Unset = automatic: 32 px (taller only when an entity name wraps) with the colour band capped at 24 px. Set it to make the bands taller — the band fills the row minus a small margin. `height` does not apply in this mode. Editor: Chart → Visual Options → *Row Height* (shown when the chart mode is State Timeline). *(new in v4.05)* |
@@ -428,7 +431,7 @@ These options apply to the whole card.
 | `csv_delimiter` | string | `","` | *(v2026.12.1)* Character between the columns of the CSV export: `","`, `";"` or `"tab"`. Choose `";"` if Excel puts everything into one column. See [PNG / CSV Export](#-png--csv-export). |
 | `csv_decimal` | string | `"."` | *(v2026.12.1)* Decimal sign in the CSV export: `"."` (21.5) or `","` (21,5). See [PNG / CSV Export](#-png--csv-export). |
 | `fullscreen_button` | boolean | `false` | *(v2026.12.1)* Show a small button in the top-right corner that opens the card in the full browser window; the same button or the Esc key closes it. Hidden in sparkline mode. Accepts `{{ }}` templates — see [Template Toggles](#-template-toggles-boolean-templates). See [Fullscreen](#-fullscreen). |
-| `tooltip_sync` | boolean | `false` | Broadcast hovered timestamp to other synced cards. Timeline mode only. |
+| `tooltip_sync` | boolean | `false` | Broadcast hovered timestamp to other synced cards. Over a bar that fills its whole [period](#-period-bars), the other cards show the same period, and cards with finer values follow the pointer inside it *(v2027.01.1)*. Timeline mode only. |
 | `tooltip_sync_group` | string | `null` | Named group for tooltip sync. Cards with the same name sync only with each other. Leave empty to sync with other ungrouped cards only — an empty group never matches a named one. |
 | `drill_down` | boolean | `false` | Click a single bucket on the graph to reload the card for just that bucket, at the finer resolution the shorter window allows — click a month bar to see its days, a day to see its hours. Each click pushes a level onto a stack (20 deep); double-click steps back out one level, unwinding any brush zoom first. This refetches at the finer resolution rather than magnifying the existing points. Clicking empty space, a bucket under a minute long, or a bucket that already fills the view, does nothing. Any date picker or interval picker change — including one arriving from a synced card — drops every drill level and returns to that period. Shares the click handler with Brush Zooming, so it does nothing while `brush_zoom: false`. Timeline mode only. Broadcasts through `zoom_sync` when that is on. |
 | `show_zoom_buttons` | boolean | `false` | Show small **zoom in**, **zoom out** and **reset** buttons in the top-right corner of the chart. Each click halves or doubles the visible range around its centre; the reset button appears only once you have zoomed or drilled in and returns the chart to its full window. Works alongside drag and double-click zooming and keeps grouped cards in step through `zoom_sync`. Handy on touch screens, where drag zoom needs a long press. Zooming is a view transform: it does not fetch finer data - use `drill_down` for that. Timeline mode only. |
@@ -449,7 +452,7 @@ These options apply to the whole card.
 | `date_picker_default_mode` | string | `null` | Forces the date picker to always open in a specific mode regardless of the last-used state. Calendar modes: `day`, `week`, `month`, `year`. Rolling windows that end at *now*: `last_15m`, `last_30m` *(v4.09)*, `last_1h`, `last_6h`, `last_12h`, `last_24h`, `last_3d`, `last_7d`, `last_15d`, `last_30d`, `last_90d`, `last_180d`, `last_12m`, `last_2y`, `last_3y`, `last_5y` (e.g. `last_7d` = the last 7 days; prev/next jumps a full period). The editor's *Default Mode* list offers them too, *Last 15m* and *Last 30m* included. Leave empty (default) for *Auto* — the picker remembers the last mode you selected. Useful on shared dashboards where you always want the picker to start on, say, Month or the last 30 days. |
 | `date_picker_step` | number | `1` | Window width in units of the selected mode. `1` = single-unit window (legacy behavior — one day, one month, etc.). `>1` turns the picker into a rolling N-unit window: prev/next buttons jump a full N units at a time. Example: `4` with `week` mode shows the last 4 weeks and navigates back/forward 4 weeks per click. See [Date Picker → Window Step](#-date-picker). |
 | `annotations` | list | `[]` | Reference lines and markers on the graph. Timeline mode only. See [Annotations](#-annotations). |
-| `show_now_line` | boolean | `true` | Show a vertical line marking the current moment on the graph. Timeline mode only. |
+| `show_now_line` | boolean | `true` | Show a vertical line marking the current moment on the graph; on a chart with bars that fill their whole [period](#-period-bars) it stands at the exact time, inside the running bar, as soon as the current hour, day or week has a bar *(v2027.01.1)*. Timeline mode only. |
 | `now_line_color` | string | `null` | Color of the now line. Accepts any CSS color or variable. Leave empty for theme default. |
 | `now_line_opacity` | number | `null` | Opacity of the now line (0–1). Leave empty for default. |
 | `now_line_width` | number | `null` | Thickness of the now line in pixels. Leave empty for default. |
@@ -466,7 +469,7 @@ Each entry under `entities` supports the following options.
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `entity` | string | **required** | HA entity ID. Can be left empty when using `statistic_id`. |
-| `statistic_id` | string | `null` | For imported/external statistics that have no regular entity (e.g. `gazpar:gazpar_consumption`). These exist only in the statistics database. Leave empty for normal entities. See [External Statistics](#-external-statistics). |
+| `statistic_id` | string | `null` | For imported/external statistics that have no regular entity (e.g. `gazpar:gazpar_consumption`). Also shows a deleted entity by its old ID. These exist only in the statistics database. Leave empty for normal entities. See [External Statistics](#-external-statistics). |
 | `name` | string | `null` | Custom display name for the state row. **Leave empty to show the entity's `friendly_name`** (the default). To hide the name instead, use `hide_name`. Supports HA-style templates: `{{ states('sensor.x') }}`, `{{ state_attr('sensor.x', 'attr') }}` with Jinja2 filters like `capitalize`, `upper`, `replace()`. See [Template Names](#-template-names). |
 | `hide_name` | boolean | `false` | Hide this entity's name in the **state row** (the live value row above the graph), leaving just the value. Only affects the state row — the compact legend and tooltip still show the name (use `show_in_compact_legend: false` to drop the entity from the compact legend altogether). Separately, the legacy `name: ""` (empty custom name) still hides the name **everywhere** (state row, legend, and tooltip) and is left untouched. Editor: **State Row** tab → *Hide Name*. |
 | `tooltip_name` | string | `null` | Override the name shown in the hover tooltip independently from `name`. Useful when you want a long, descriptive label in the state row but a short label — or no label at all — in the tooltip. Set to an empty string (`tooltip_name: ""`) to hide the name in the tooltip while keeping the swatch and value visible. When unset, the tooltip falls back to `name` → `friendly_name` → entity id. To leave the entity out of the tooltip altogether, use `hide_on_tooltip`. |
@@ -489,7 +492,7 @@ Each entry under `entities` supports the following options.
 | `data_value_field` | string | `"price_per_kwh"` | Name of the value field in each array item when using `data_attribute`. |
 | `data_value_expression` | string | `null` | Compute each point's value with a safe arithmetic expression instead of reading a single `data_value_field`. The array element's own fields and any `data_vars` are in scope. Operators `+ - * / %`, parentheses, and the functions `min`, `max`, `abs`, `round`, `floor`, `ceil`, `sqrt`, `pow` and `coalesce` *(v4.08)* — `coalesce(a, b, …)` returns its first argument that is a number, so `coalesce(field, 0)` counts an element without that field as 0. **Not JavaScript** — no other variables, property access, or calls. Falls back to `data_value_field` when empty or invalid. See [Attribute Data Source → Computed Values](#-attribute-data-source). |
 | `data_vars` | map | `null` | Maps names used in `data_value_expression` to entity IDs (`name: entity_id`). Each resolves to the entity's numeric state and is re-evaluated **live** when that entity changes. |
-| `data_time_unit` | string | `"iso"` | How to interpret the time field. `iso` = string or epoch ms (default — existing behavior). `epoch_seconds` / `epoch_ms` = Unix timestamp. `month_of_year` (1–12), `day_of_month` (1–31), `day_of_year` (1–366), `week_of_year` (1–53), `hour_of_day` (0–23) = numeric category — perfect for monthly summaries, day-of-year datasets, and hourly profiles without generating artificial timestamps. See [Attribute Data Source → Time Unit](#-attribute-data-source). |
+| `data_time_unit` | string | `"iso"` | How to interpret the time field. `iso` = string or epoch ms (default — existing behavior); a date without a time, such as `2026-12-10`, is that day in your time zone *(v2027.01.1)*. `epoch_seconds` / `epoch_ms` = Unix timestamp. `month_of_year` (1–12), `day_of_month` (1–31), `day_of_year` (1–366), `week_of_year` (1–53), `hour_of_day` (0–23) = numeric category — perfect for monthly summaries, day-of-year datasets, and hourly profiles without generating artificial timestamps. See [Attribute Data Source → Time Unit](#-attribute-data-source). |
 | `data_time_year` | number | `null` | Reference year used to anchor categorical time units (`month_of_year`, `day_of_month`, `day_of_year`, `week_of_year`). Empty = current year. (`day_of_month` is anchored to that year and the month of the visible window's start.) Has no effect for `iso` or `epoch_*` units. |
 | `offset` | string/number | `0` | Shifts this entity backward in time by the given number of hours. Use to overlay the same sensor from different periods. `24` = yesterday, `168` = last week, `720` = last month. Also accepts a helper entity ID (e.g. `input_number.my_offset`) for dynamic offset — the entity's state is read as hours. See [Time Offset](#-time-offset). |
 | `compare` | string/number/object/list | `null` | Overlay a faded, dashed **ghost series** of the same entity from a previous period underneath the main line. Short forms: `previous_period`, `yesterday`, `last_week`, `last_month`, `last_year`, a number of hours, or `true` (= `previous_period`). Also accepts an object for full styling control (period, color, opacity, line style/width, fill, points, legend, tooltip delta, and *(v4.09)* a `label`, your own text in the brackets of the ghost's name) — or a **list** of comparison objects, one ghost per entry, each reaching further back via `periods_back` (`1` = previous period, `2` = two periods ago). Works in Timeline and, since **v4.02**, in **State Timeline** — there each comparison renders as its own extra row right under the main entity ("Sensor (yesterday)"), with faded state colors and tooltips showing the real historical time. Ignored for `candlestick`, `fixed_value`, and `data_attribute` entities and in sparkline mode. See [Period Comparison](#-period-comparison). |
@@ -518,10 +521,10 @@ Each entry under `entities` supports the following options.
 | `show_in_compact_legend` | boolean | `true` | *(v4.07)* List this entity in the **compact legend** — the color key under the graph that `show_legend: true` turns on. Set `false` to leave it out of that legend only; the state row, tooltip, graph and the `show_in_legend` statistics row behave as configured. Handy for `show_graph: false` rows that exist only to feed the state row, e.g. the extra values beside a pie's slices. Comparison ghosts follow the main entity unless their `compare` block sets the key. Supports `{{ }}` templates. Editor: **Graph** tab → *Show in Compact Legend*. |
 | `hide_on_tooltip` | boolean | `false` | *(v2026.12.1)* Leave this entity out of the **tooltip**. It stays on the graph, in the legends and in the state row; only its tooltip rows and its hover dot are gone, and the tooltip's *Total* and stack totals add up only the entities that are listed. On charts whose tooltip describes one item at a time (pie, gauge, ranking, State Timeline …), hovering this entity shows no tooltip. Comparison ghosts follow the main entity unless their `compare` block sets the key. Supports `{{ }}` templates. Editor: **Graph** tab → *Hide on Tooltip*. |
 | `show_line` | boolean | `true` | Show the line edge. Timeline mode only. |
-| `show_fill` | boolean | `true` | Show the fill area below the line. Timeline mode only. |
+| `show_fill` | boolean | `true` | Show the fill area below the line. Timeline mode only. To fill the area under the line only at certain times, e.g. while the thermostat is heating, see [Area under a line](#area-under-a-line) *(v2027.01.1)*. |
 | `show_range_band` | boolean | `false` | Draw a min/max shaded band behind the line showing the value range within each aggregation bucket. The line shows the average while the band shows how much the value fluctuated. See [Range Band](#-range-band). Timeline mode only. |
 | `gradient` | boolean | `true` | Fade the fill from the entity color at the line to almost transparent towards zero (the X axis for positive values; the zero line, from both sides, when the values cross zero). Timeline mode, only when `show_fill` is true. On a fill colored by vertical `color_thresholds` it takes effect once `fill_opacity` is set. In Gauge mode `false` draws the bright range band at one even strength instead of fading it in along the arc. |
-| `fill_opacity` | number | `0.4` | Strength of the fill under the line, 0 (invisible) to 1 (solid). With `gradient: true` this is the opacity at the top, fading to an eighth of it at the bottom; with `gradient: false` the flat fill uses half of it. The same goes for fills colored by `color_thresholds` or `rise_fall_colors`. Left empty, every fill keeps its classic strength: vertical `color_thresholds` (the default direction) draw an even 0.3 that ignores `gradient`, and a flat (`gradient: false`) rise/fall or horizontal / raw threshold fill uses 0.25. Only applies when `show_fill` is true. Timeline mode only. |
+| `fill_opacity` | number | `0.4`, bars `0.85` | Strength of the fill under the line, or of the bars, 0 (invisible) to 1 (solid). With `gradient: true` this is the opacity at the top, fading to an eighth of it at the bottom; with `gradient: false` the flat fill uses half of it. The same goes for fills colored by `color_thresholds` or `rise_fall_colors`. Left empty, every fill keeps its classic strength: vertical `color_thresholds` (the default direction) draw an even 0.3 that ignores `gradient`, and a flat (`gradient: false`) rise/fall or horizontal / raw threshold fill uses 0.25. Under a line it only applies when `show_fill` is true. On bars *(v2027.01.1)* the value is the opacity of the bar itself: with `gradient: true` at the end of the bar, fading to 40% of it at the axis, with `gradient: false` over the whole bar. Timeline mode only. |
 | `enabled` | boolean / string | `true` | Set `false` to make the card behave as if this entity was **never configured**: nothing is fetched or drawn, comparison ghosts are not created, and no card-wide logic (auto-scale guards, Y-bounds, palette colors) considers it. Its entity id is not even validated — a template placeholder is fine. Built for shared card templates (e.g. Streamline) where some instances lack a sensor: pass a per-instance variable instead of maintaining a separate card. Since v4.05 it also takes an entity ID for a **live** switch: `input_boolean.x` shows the entity while the helper is on, `"!input_boolean.x"` (quoted — a bare `!` is a YAML tag) hides it while the helper is on; `on` / `true` / `yes` / `1` count as on, `unknown` / `unavailable` / a missing helper (or any state that is not an on/off value) leave the entity shown. The live form is fetched as usual and only shown or hidden — flips are instant on every card pointing at the helper, nothing refetches, the other entities keep their colours and legend state; only the static `false` skips the fetch. Not Jinja-templatable (it affects data fetching); static template engines substitute it before the card sees it. The editor shows disabled rows dimmed with an **Enabled** toggle. *(v3.30)* |
 | `show_points` | boolean | `false` | Show a dot at each data point. Timeline mode only. |
 | `point_size` | number | auto | Radius of the data point dots in pixels (0.5–20). Leave unset for automatic sizing based on `line_width`. Also sets the dot size in scatter and radar modes (via YAML; in scatter, set it on the first entity — the one that styles the dots). In the editor the field appears under the **Data Points** toggle when it is enabled. *(v3.29)* |
@@ -596,7 +599,7 @@ The `chart_mode` option at the card level controls the overall visualization. Ea
 
 ### Timeline *(default)*
 
-Classic time-series chart. Entities can individually be `line`, `step`, `bar`, or `candlestick`. Interval bars and candles align to clean clock boundaries and sit centered on the X-axis ticks; a `step` next to bars covers the bar of its own period from edge to edge. All Timeline-specific options (axes, grid, stacked, scroll, annotations, offset, zoom) are available.
+Classic time-series chart. Entities can individually be `line`, `step`, `bar`, or `candlestick`. Bars grouped by `hour`, `2h` … `24h`, `date` or `week` fill their whole [period](#-period-bars) *(v2027.01.1)*: the 12:00 bar runs from the 12:00 to the 13:00 label, and day and week labels sit under the middle of their bar. Interval bars and candles align to clean clock boundaries and sit centered on the X-axis ticks; a `step` next to bars covers the bar of its own period from edge to edge. All Timeline-specific options (axes, grid, stacked, scroll, annotations, offset, zoom) are available.
 
 ![image2](images/bar.png)
 
@@ -608,7 +611,7 @@ Set `graph_type: candlestick` on any entity to draw it as trading-style candles 
 - **Wick** — the thin line spanning the bucket's high (max) and low (min)
 - **Color** — green when the value rose over the bucket (close ≥ open), red when it fell
 
-Hovering a candle shows its Open / High / Low / Close in the tooltip. Candles align to clean clock intervals (e.g. :00 / :15 / :30) and stay centered on the matching X-axis tick, so they don't drift as time advances.
+Hovering a candle shows its Open / High / Low / Close in the tooltip. Candles align to clean clock intervals (e.g. :00 / :15 / :30) and stay centered on the matching X-axis tick, so they don't drift as time advances. On a card that also has bars grouped by `hour`, `2h` … `24h`, `date` or `week`, the candles stand inside their [period](#-period-bars), beside the bars *(v2027.01.1)*.
 
 **Custom colors:** the green/red defaults can be overridden with the entity's existing [Rise/Fall Colors](#-risefall-colors) feature — turn it on and the **Rising** color paints up candles while the **Falling** color paints down candles. No separate candlestick color options are needed.
 
@@ -651,6 +654,7 @@ entities:
 - **Space.** Strips are drawn inside the card's existing height, so the curve area shrinks a little for each row. Raise `height` (or `state_strip_height`, default 16 px) to taste.
 - **Titles** *(v4.05)*. `state_strip_titles: true` writes each strip's name on its own line above the band — the same name the legend and tooltip use — so several stacked strips read without the legend. `state_strip_title_font_size` (default 10) sets the size, long names get an ellipsis, and titles are dropped before the rows are when the card is too short. `name: ""` leaves a single strip untitled. `state_strip_title_position: left` moves the name into the Y-axis column beside the band instead — the layout does not change at all, but the name is cut to the column width (keep it short; needs the Y axis).
 - **Live edge.** A strip stops at *now*: the last known state is never drawn into the future, even with `show_full_period: true`.
+- **Short states on long views.** A band is as wide as the time its state lasted, so on a 3- or 7-day view a state of a few minutes is a sliver under a pixel. `state_timeline_corner_radius: 0` draws the bands with square corners, so such slivers stay visible as thin lines instead of leaving gaps between rounded ends.
 
 Card-level `state_strip_height` and `state_strip_labels` control the row height and the state names drawn inside the bands; since v4.05 both, together with the title options, have fields in the editor under Chart → Visual Options whenever an entity uses `graph_type: state_strip`. Strips need per-state history, so they always read raw recorder history and are never bucketed or downsampled; on `group_by: month` / `year` views (where the X axis is slotted rather than linear) they are not drawn.
 
@@ -1576,8 +1580,8 @@ Place the card on the same dashboard as an Energy date picker. When the user sel
 |---|---|---|
 | **Today** | 00:00 → current time | ✅ Active — graph updates in real time |
 | **Yesterday** | 00:00 → 23:59 | ❌ Paused — historical data is frozen |
-| **This week** | Monday 00:00 → current time | ✅ Active |
-| **Last week** | Monday 00:00 → Sunday 23:59 | ❌ Paused |
+| **This week** | First day of your week, 00:00 → current time | ✅ Active |
+| **Last week** | First to last day of your week, 00:00 → 23:59 | ❌ Paused |
 | **This month** | 1st 00:00 → current time | ✅ Active |
 | **Custom range** | Start → End (clamped to now if end is in the future) | Depends on whether end is today |
 
@@ -1604,7 +1608,7 @@ Chart Settings → **Calendar** tab → *Date Navigation* → **Energy Date Sync
 <summary><strong>📅 Show Full Period</strong></summary>
 <a id="-show-full-period"></a>
 
-Extends the X-axis to cover a complete calendar period, leaving empty space after the current time. A dashed vertical "now" line marks where live data ends. On a card that mixes bars and a line grouped by `hour`, `date` or `week`, the now line walks through the running bar and the line's point for that period is drawn on the bar's centre, like every completed period; with multi-hour grouping (`2h` … `24h`) the line's points sit on their bars the same way, while the now line keeps showing the exact time (beside bars from an attribute array or the solar forecast it walks through the running bar) *(v4.09)*.
+Extends the X-axis to cover a complete calendar period, leaving empty space after the current time. A dashed vertical "now" line marks where live data ends. On a chart with bars grouped by `hour`, `2h` … `24h`, `date` or `week` the now line stands at the exact time, inside the running [bar](#-period-bars) *(v2027.01.1)*, and a line's point for that period is drawn on the bar's centre, like every completed period *(v4.09)*. Beside a step that covers its bars and goes on past now, such as a price list, the now line walks through the running bar too, also with the default grouping *(v2026.12.2)*.
 
 ```yaml
 graph_start_hour: 0
@@ -1617,9 +1621,10 @@ The end of the period is determined by `graph_start`:
 | `graph_start` | X-axis extends to |
 |---------------|-------------------|
 | off | End of today (next midnight) |
-| `week` | End of week (next Monday 00:00) |
+| `week` | End of week (next first day of your week, 00:00) |
 | `month` | End of month (1st of next month) |
 | `year` | End of year (Jan 1st next year) |
+| any value + `graph_span` | End of the span *(v2027.01.1)* |
 
 ### With Energy Date Sync
 
@@ -1733,9 +1738,11 @@ When `graph_start` is set, `hours_to_show` is ignored — the calendar period di
 
 | Value | Behavior |
 |-------|----------|
-| `week` | Start from Monday 00:00 |
+| `week` | Start from the first day of your week, 00:00 |
 | `month` | Start from the 1st of the month |
 | `year` | Start from January 1st, or from the day set with `year_start_month` and `year_start_day` |
+
+`graph_span` sets how long the window runs from that start, for example today and tomorrow *(v2027.01.1)*: see [Graph Span](#graph-span-today-and-tomorrow-in-one-chart-v2027011).
 
 > **Editor:** Chart Settings → **Calendar** tab → *Time Window* → *Graph Start*
 
@@ -1786,6 +1793,29 @@ entities:
     decimals: 2
     unit: c/kWh
 ```
+
+### Graph Span: today and tomorrow in one chart *(v2027.01.1)*
+
+`graph_start` snaps the start of the window to a calendar boundary, and `graph_span` sets how long the window runs from there. Today and tomorrow, from 00:00 to 24:00, in one chart:
+
+```yaml
+type: custom:statistics-graph-chart-card
+graph_start: day          # today 00:00
+graph_span: 2d            # today and tomorrow
+show_full_period: true    # the whole 48 h stay on the axis, also before tomorrow's prices are out
+entities:
+  - entity: sensor.epex_spot_data_total_price
+    data_attribute: data
+    graph_type: bar
+```
+
+- **Lengths:** `48h`, `2d`, `1w`, `1mo` or `1y`; `90min`, `2M` (months) and `2 days` work too. Days, weeks and months follow the calendar in the card's time zone: `2d` from today ends at 00:00 the day after tomorrow, also when the clocks change (that chart is then 47 or 49 hours long), while `48h` is always exactly 48 hours. One month from 31 January ends on 28 February. At most 10 years.
+- **With `show_full_period: true`** the X axis always covers the whole span, with empty space for what has not happened or been published yet.
+- **Without it** the axis ends at now and runs on as far as `data_attribute` or `solar_forecast` values reach, for example tomorrow's prices as soon as they are in the sensor, up to the end of the span; a forecast of several days stops there. With `graph_start: tomorrow` the whole span lies ahead, so the axis always covers it. A row with a positive `forecast_horizon` still extends the axis by its hours, as it does with `graph_start`.
+- **Other starts:** `graph_start: tomorrow` with `graph_span: 2d` shows tomorrow and the day after, `week` with `2w` this week and the next, `month` with `3mo` this month and the next two. The span runs forward from the start; for the last full days of history use `show_full_period: true` with `hours_to_show: 48` instead.
+- **In spans:** `extended_window_multiplier` scrolls back in whole spans, and `compare: previous_period` shows the span before.
+- **Pickers come first:** while the date picker, `energy_date_sync` or the interval picker sets the window, `graph_span` is ignored, like `graph_start`. `hours_to_show` stays ignored whenever `graph_start` is set. Without `graph_start`, `graph_span` does nothing (the browser console says so).
+- **Editor:** Chart Settings → **Calendar** → *Time Window* → *Graph Span*, shown once *Graph Start* is set. A value the card cannot read gets a red border. While the date picker, a sync group or Energy Date Sync sets the window, the field is greyed out and keeps its value.
 
 ### X-Axis Interval
 
@@ -1840,12 +1870,14 @@ x_grid_opacity: 0.3
 
 The X-axis automatically adapts to the `group_by` setting:
 
-- **Week** — Ticks on Mondays: "3 Mar", "10 Mar"
+- **Week** — Ticks on the first day of your week: "3 Mar", "10 Mar"
 - **Month** — Ticks on the 1st: "Jan", "Feb" (with year when spanning multiple years)
-- **Date** — Daily ticks: "3 Mar", "4 Mar"
+- **Date** — Daily ticks with the weekday: "3 Tue", "4 Wed"; on charts of 30 days and more the day of the month, with the month on the first label and where a new month begins: "3 Mar", "8", "13"
 - **Hour** — Hourly ticks; midnight shows date instead of "00:00"
 
 In `interval` mode, midnight labels also show the date for any view longer than 12 hours.
+
+On a chart with hourly, multi-hour, daily or weekly [bars](#-period-bars) the clock labels stay on the hour boundaries between the bars, while the day and week labels sit under the middle of their bar, like the month labels *(v2027.01.1)*.
 
 These are the card's own labels, shown with the Date Format *Default*. A picked `datetime_format` (or `x_axis_datetime_format`) prints its pattern on every one of these labels instead *(v2026.12.1)*, at midnight only its date *(v2026.12.2)* — see [Date Formats](#-date-formats).
 
@@ -1861,7 +1893,7 @@ Everything week-shaped on the card follows Home Assistant's **"First day of the 
 
 - **Weekly buckets** — `group_by: week` buckets start on your configured weekday
 - **Date picker** — the Week view's window and the calendar popup's day grid both start on that day
-- **X-axis ticks** — weekly tick marks (automatic weekly labels and `x_axis_interval: 1w`) land on that weekday
+- **X-axis ticks** — weekly tick marks (automatic weekly labels and `x_axis_interval: 1w`) land on that weekday; under weekly [bars](#-period-bars) they sit in the middle of the bar that starts on that day *(v2027.01.1)*
 - **Box Plot** — weekly box buckets align to the same boundary
 
 **Automatic** (the setting's default) derives the first day from your language, exactly like the rest of HA — Monday for most European locales, Sunday for `en-US`.
@@ -1974,7 +2006,7 @@ entities:
 
 | Value | Ghost shows |
 |---|---|
-| `previous_period` | The window immediately before the visible one (a 24h view compares against the 24h before it) |
+| `previous_period` | The window immediately before the visible one (a 24h view compares against the 24h before it; with `graph_span` the span before *(v2027.01.1)*) |
 | `yesterday` | Same window, one day earlier — same wall-clock time, so a daylight-saving change does not slide the ghost |
 | `last_week` | Same window, one week earlier — same wall-clock time |
 | `last_month` | Same window, one month earlier |
@@ -2103,8 +2135,8 @@ entities:
 - `previous_period` shifts by the current window length. In the date picker's **Month / Year** modes the shift is **calendar-aware**: July compares against June, wall-clock aligned, and month-end dates are clamped (Mar 31 → Feb 28/29). `yesterday`, `last_week` and the picker's **Day / Week** modes shift by whole days, wall-clock anchored at the window start (23 or 25 hours across a daylight-saving change); a *number* of hours stays exact.
 - A main entity with its own `offset` compares against the previous period of its **shifted** window.
 - Clicking the entity in the legend or its state row toggles the main series and its ghosts **together**.
-- *(improved in v3.28)* Under `stacked: true`, ghosts stack **with each other** — the previous period appears as its own faded stacked column next to the current one (one ghost stack per comparison entry, honoring `stack_group` and the main entity's own `stacked` override *(v4.07)*). Ghosts never stack onto the current period and stay excluded from the tooltip's grand Total.
-- *(new in v3.28)* With stacked comparisons the tooltip also shows the **previous period's stack total** — e.g. *"Aktuell Total (previous period)"*, fully translated — and the current stack's Total row carries a Δ% against it.
+- *(improved in v3.28)* Under `stacked: true`, ghosts stack **with each other** — the previous period appears as its own faded stacked column next to the current one (one ghost stack per comparison entry, honoring `stack_group` and the main entity's own `stacked` override *(v4.07)*). Ghosts never stack onto the current period and stay excluded from the tooltip's grand Total, so one entity with its comparison has no Total row *(v2027.01.1)*.
+- *(new in v3.28)* With stacked comparisons the tooltip also shows the **previous period's stack total**, fully translated, together with the total of the stack itself. A named stack reads *"Home Total"*, with a Δ% against the earlier period, and *"Home Total (yesterday)"*; a stack without a name reads *"Total"* and *"Total (yesterday)"*. The two rows appear as soon as one of the two stacks lists at least two values *(v2027.01.1)*. `tooltip_stacked_total: false` hides the stack totals; for a stack without a name, `show_tooltip_total: false` hides both rows.
 - Ghost values go through **exactly the same aggregation pipeline** as the main entity (`aggregate_func`, `points_per_hour`, `group_by`, transforms) — the comparison is truly like-for-like.
 - Timeline and State Timeline charts (State Timeline since **v4.02**). Ignored for `candlestick`, `fixed_value`, and `data_attribute` entities, and in sparkline mode.
 
@@ -2765,7 +2797,7 @@ By default, the time field is parsed as an ISO date string. Set `data_time_unit`
 
 | Unit | Range | Behavior |
 |---|---|---|
-| `iso` (default) | string / epoch ms | `new Date(t)` — existing behavior |
+| `iso` (default) | string / epoch ms | `new Date(t)`; a date without a time, such as `2026-12-10`, is that day in your time zone *(v2027.01.1)* |
 | `epoch_seconds` | number | Unix timestamp in seconds |
 | `epoch_ms` | number | Unix timestamp in milliseconds |
 | `month_of_year` | 1..12 | First day of that month in `data_time_year` (default: current year) |
@@ -2780,7 +2812,7 @@ Example — a sensor exposing monthly yield expectations as `[{Month: 1, Expecta
 type: custom:statistics-graph-chart-card
 group_by: month
 graph_start: year
-hours_to_show: 8760
+show_full_period: true
 entities:
   - entity: sensor.sma_month_yield_expectation
     data_attribute: Expectation
@@ -2825,6 +2857,7 @@ type: custom:statistics-graph-chart-card
 graph_start: day
 show_full_period: true
 show_legend: true
+group_by: hour            # one bar per hour, between its two hour labels
 entities:
   - entity: sensor.pv_energy_today
     aggregate_func: change
@@ -2835,6 +2868,8 @@ entities:
     graph_type: line
     line_style: dashed
 ```
+
+`group_by: hour` gives one production bar per hour, drawn between its two hour labels as on the Energy dashboard *(v2027.01.1)* (see [Period Bars](#-period-bars)): the forecast point sits in the middle of its bar and the tooltip names the hour (*Oct 5, 12:00 – 13:00*). Forecast rows between the full hours, such as Forecast.Solar's at sunrise and sunset, are added to their hour, as on the Energy dashboard.
 
 Week view — one bar per day, one source only:
 
@@ -2912,6 +2947,23 @@ entities:
 
 You can mix external statistics with regular entities on the same card.
 
+### Deleted or replaced entities
+
+Home Assistant keeps the long-term statistics of an entity after you delete it. Put its old entity ID into `statistic_id` to show them, for example next to the sensor that replaced it:
+
+```yaml
+type: custom:statistics-graph-chart-card
+hours_to_show: 2880
+group_by: date
+entities:
+  - statistic_id: sensor.old_temperature   # deleted entity
+    name: Living room (old)
+  - entity: sensor.new_temperature
+    name: Living room
+```
+
+This works for sensors that had a `state_class`; other sensors have no long-term statistics. You find the old IDs under Developer Tools → Statistics. Do not use *Fix issue* there for an entity you still want to see: it offers to delete the old data.
+
 ### How it works
 
 - The card detects external statistics by checking for a `:` in the `statistic_id`
@@ -2921,9 +2973,11 @@ You can mix external statistics with regular entities on the same card.
 
 ### Editor
 
-Entity → General → **Statistic ID** input field (monospace, below the entity picker). Set the entity picker to empty and fill in the statistic ID.
+Entity → General → **Statistic ID**, below the entity picker: a searchable list of all long-term statistics *(v2027.01.1)*, with the imported ones and those of deleted entities (shown as *Entity without state*). Leave the entity picker empty and choose the statistic. You can also type an ID that is not in the list.
 
 ### Finding your statistic IDs
+
+The **Statistic ID** list in the editor shows them all. For YAML:
 
 1. Go to **Developer Tools → Statistics** in HA
 2. Search for the integration name (e.g. "gazpar")
@@ -2934,7 +2988,7 @@ Entity → General → **Statistic ID** input field (monospace, below the entity
 </details>
 
 <details>
-<summary><strong>🎨 Layout & Appearance</strong> &nbsp;&mdash;&nbsp; Sections Auto-height | Y-Axis Label Formats | Y2 Axis Visibility | Independent Y-Axis | Stacked Mode | Chart Pages | Invert Bars (Butterfly Charts) | Data Labels | Sparkline Mode | Battery Icon | Compact Legend | Per-Entity Legend Stats | State Row Position</summary>
+<summary><strong>🎨 Layout & Appearance</strong> &nbsp;&mdash;&nbsp; Sections Auto-height | Y-Axis Label Formats | Y2 Axis Visibility | Independent Y-Axis | Stacked Mode | Chart Pages | Invert Bars (Butterfly Charts) | Period Bars | Data Labels | Sparkline Mode | Battery Icon | Compact Legend | Per-Entity Legend Stats | State Row Position</summary>
 
 <details>
 <summary><strong>📐 Sections Auto-height</strong></summary>
@@ -3112,7 +3166,7 @@ entities:
     stacked: true
 ```
 
-An unset entity `stacked` follows the card, so existing cards look exactly as before. `stack_group` still only names the group — on its own, without the card's or the entity's `stacked: true`, it does nothing. Comparison ghosts inherit their main entity's setting, the tooltip's per-group totals only add up the entities that are actually stacked, and the grand *Total* keeps adding up every entity the tooltip lists. The key accepts a `{{ }}` template like the card-level switch.
+An unset entity `stacked` follows the card, so existing cards look exactly as before. `stack_group` still only names the group — on its own, without the card's or the entity's `stacked: true`, it does nothing. Comparison ghosts inherit their main entity's setting, the tooltip's per-group totals only add up the entities that are actually stacked, and the grand *Total* also counts the listed entities that are not stacked. The key accepts a `{{ }}` template like the card-level switch.
 
 ### Stacked Groups
 
@@ -3142,9 +3196,9 @@ entities:
 
 This renders two side-by-side bar groups per time slot: an "energy" stack (solar + grid) and a "cost" stack (peak + off-peak). Backward compatible — if no `stack_group` is set, all entities stack together as before.
 
-**Per-group tooltip totals.** With `tooltip_stacked_total: true` (the default), the tooltip shows a separate total for each named group — labelled with the group name (e.g. *"energy Total"*, *"cost Total"*) — so you can read each stack's sum at a glance. It is independent of `show_tooltip_total`: leave both on to show the per-group totals **together with** the grand Total of all entities, or turn either one off to show only the other. The per-group rows appear only when there are two or more stack groups; ungrouped entities roll into the grand Total.
+**Per-group tooltip totals.** With `tooltip_stacked_total: true` (the default), the tooltip shows a separate total for each named group — labelled with the group name (e.g. *"energy Total"*, *"cost Total"*) — so you can read each stack's sum at a glance. A group that lists only one value gets no total row *(v2027.01.1)*. The option is independent of `show_tooltip_total`, which switches the grand Total of all entities: with both on, the tooltip shows both, and `show_tooltip_total: false` alone does not hide the group totals. The per-group rows appear only when there are two or more stack groups; entities without a group count only in the grand Total. A daily, weekly, monthly or yearly bar is left out of its group's total when the group also has entities with a finer grouping, such as a daily bar among hourly ones.
 
-> **Editor:** Per-entity → Graph tab → *Stacked* dropdown (Inherit / On / Off) *(v4.07)*, with the *Stack Group* text field next to it (shown while the entity is stacked: the card's Stacked toggle on and Inherit, or the dropdown set to On)
+> **Editor:** Per-entity → Graph tab → *Stacked* dropdown (Inherit / On / Off) *(v4.07)*, with the *Stack Group* text field next to it (shown while the entity is stacked: the card's Stacked toggle on and Inherit, or the dropdown set to On). The two totals: Chart Settings → **Overlay** tab → *Tooltip* → *Tooltip Total* and *Stacked Group Totals*
 
 </details>
 
@@ -3222,6 +3276,51 @@ When used with **line or area charts** (not just bars), the fill correctly stops
 `invert` flips the sign of the value in the shared data pipeline, so it is **not** timeline-only: in **Waterfall** it turns the entity into a subtraction step (see [Waterfall](#-chart-modes)), and it applies in every other chart mode too.
 
 > **Editor:** Per-entity → **Advanced** tab → *Invert (Mirror)* checkbox (next to *Fixed Value*)
+
+</details>
+
+<details>
+<summary><strong>📊 Period Bars</strong> <em>(v2027.01.1)</em></summary>
+<a id="-period-bars"></a>
+
+Bars fill the whole period they stand for, as on Home Assistant's Energy dashboard: with `group_by: hour` the 12:00 bar stands between the 12:00 and 13:00 labels, and the tooltip names that hour. This works without any setting when the card is grouped by hour, several hours, day or week (month and year bars fill their month or year anyway):
+
+```yaml
+type: custom:statistics-graph-chart-card
+graph_start: day
+show_full_period: true
+group_by: hour
+entities:
+  - entity: sensor.grid_import
+    aggregate_func: change
+    graph_type: bar            # the 12:00 bar fills 12:00 – 13:00
+  - entity: sensor.outdoor_temperature
+    y_axis: secondary          # the line meets each bar in its middle
+```
+
+- **Groupings:** the card's `group_by` set to `hour`, `2h` … `24h`, `date` or `week`, also when Auto Scale or the Group By picker chooses one of them. Set it on the card: a bar with only its own `group_by: hour`, on a card with the default grouping, stays centered on its start time. With `3h` the 12:00 bar spans 12:00 – 15:00, a `date` bar runs from midnight to midnight, and a `week` bar from the first day of the week to the next, following Home Assistant's "First day of the week" setting. A period with a clock change keeps its real length, so that day's bar is 23 or 25 hours wide. `bar_spacing` stays as a gap inside the period, several bar entities share the period side by side, and stacked bars fill it. A `year` chart that also holds an attribute array, a solar forecast, a fixed value or a `state_map` row is drawn to scale; there the year bars follow `period_bars` like the others.
+- **Lines and steps:** lines, areas, dots, data labels, min/max markers, range bands and moving averages of the same grouping sit in the middle of their period, so a line meets its bar in the middle. A `step` next to the bars covers its bar from edge to edge, so on an hourly chart it runs from one hour label to the next; when lines or areas are stacked together with a step, they stay at the start of the period, where the step begins. Attribute rows and statistics that lie between the starts of the periods count for the period they fall in: on a `date` card a forecast stamped 13:00 belongs to its day (a `step` keeps the times of its rows). On `date` and `week` charts every bar of a list fills its own day or week, also when the list skips days. On hourly charts, attribute, forecast or statistics data that is coarser than its grouping, such as daily forecast values on an hourly card, stays at its own times, and so does a line whose rows are finer than the periods, such as hourly prices on a `3h` card. A line, area or step with its own coarser `group_by`, such as a `date` line on an hourly card, is not affected.
+- **One layout per card:** if a bar entity has rows that are finer than the card's grouping, such as hourly prices as bars on a `3h` card, all bars of that card are centered on their start time, as with `period_bars: false`.
+- **Labels:** the clock labels stay on the hour boundaries between the bars, and with bars of 2, 3, 4, 6, 8 or 12 hours their step fits the bars: for example every 3, 6 or 12 hours on a `3h` card, or every hour where there is room. On `date`, `24h` and `week` charts the day and week labels sit under the middle of their bar, like the month labels, and their tick marks and grid lines move with them.
+- **Axis and now line:** the axis shows the running period of the card's `group_by` whole, so a rolling 24-hour chart grouped by hour runs on to the end of the current hour, and the now line stands at the exact current time, inside the running bar. An hourly bar of an energy sensor (`aggregate_func: change`) usually appears when its hour is over, because Home Assistant's hourly statistics hold only finished hours; a chart with only such bars ends at now and has no now line. On `date` and `week` charts the current day or week has its place even before its first value. A rolling chart that draws nothing but bars starts with its first whole bar; with a line, an area or a state strip in it, it starts with its time window. A `fixed_value` line crosses the whole chart and does not count here. A bar with its own coarser `group_by`, such as a `3h` bar on an hourly card, does not widen the axis: it stops at the edge of the chart.
+- **Tooltip:** hovering anywhere in a period, the gap between two bars included, shows that period, and the header names it: *Oct 5, 12:00 – 13:00* for an hour (*Oct 5, 23:00 – 00:00* for the last one of the day), *Oct 5* for a day, *Oct 5 – Oct 11* for a week, *2026* for a year; when periods of different lengths meet under the pointer, the header names the shortest. A `datetime_format` is printed for both ends, *05/10 12:00 – 05/10 13:00* (on day and week bars only its date part), and only once when both ends read the same; a pattern without a time, such as `DD/MM`, prints the date once on hourly and multi-hour bars (*05/10*), and one without a date, such as `HH:mm`, only the start on day and week bars (*00:00*). With `tooltip_match_axis: true` the header uses the axis texts: *12:00 – 13:00*.
+- **Highlight, pins and sync:** `period_highlight` shades the whole period, from one hour label to the next on an hourly chart. A crosshair pin names its period in the pinned header, and with two pins the header names both. With `tooltip_sync` the other cards land in the same period, and a card with finer values, such as an hourly line beside daily bars, follows the pointer inside it. Brush zoom works on the axis as drawn, and a selection covers whole periods: the bars under its two ends stay whole.
+- **Times:** the CSV export, extrema and record times and the state row keep the start of the period.
+- **Not affected:** bars of the default grouping (`group_by: interval`, sized by `points_per_hour`) and `raw` bars, which are centered on their start time; month and year bars, which fill their month or year anyway (for one exception see *Groupings*); charts that draw no bar (only lines or candlesticks, or the bar entity has `show_graph: false` or is on another chart page); and the other modes (Scatter, State Timeline, Sparkline …).
+
+**Centered bars: `period_bars: false`.** If you prefer the 12:00 bar on the 12:00 label, add this option to the card. Hourly, multi-hour, daily and weekly bars are then centered on the start of their period; month and year bars stay as they are. Only the drawing and the tooltip header change, the values stay the same. One exception: solar forecast values between the full hours are then shown at their own time instead of being added to their hour.
+
+```yaml
+type: custom:statistics-graph-chart-card
+group_by: hour
+period_bars: false             # default true = bars fill their whole period
+entities:
+  - entity: sensor.grid_import
+    aggregate_func: change
+    graph_type: bar            # the 12:00 bar sits on the 12:00 label
+```
+
+> **YAML only:** the editor has no switch for this option. It keeps a `period_bars: false` you have written, and removes `period_bars: true` when it saves the card, because that is the default.
 
 </details>
 
@@ -3323,7 +3422,7 @@ The icon and percentage text scale proportionally with the **Header & Battery Si
 <summary><strong>🏷️ Compact Legend</strong></summary>
 <a id="-compact-legend"></a>
 
-Card-level `show_legend: true` adds a compact color-coded entity name key below the graph. Just colored dots and names — no values, no stats. Wraps to multiple lines on narrow cards. Every enabled entity is listed, including `show_graph: false` rows — set `show_in_compact_legend: false` on an entity to leave it out *(v4.07)*.
+Card-level `show_legend: true` adds a compact color-coded entity name key below the graph. Just colored dots and names — no values, no stats. Wraps to multiple lines on narrow cards. Every enabled entity is listed, including `show_graph: false` rows — set `show_in_compact_legend: false` on an entity to leave it out *(v4.07)*. With `auto_hide_from_legend: true` an entity also leaves it while its threshold hides it *(v2026.12.2)*.
 
 ```yaml
 show_legend: true
@@ -3490,7 +3589,7 @@ Click and drag on any Timeline mode graph to zoom into a specific time range. No
 - **Progressive zoom** — zoom again within an already-zoomed view to drill deeper into spikes or anomalies
 - **Touch support** — works on mobile: long-press, then drag to select; once zoomed, a one-finger drag pans the window (with a mouse: **Shift + drag**, *v4.09*)
 - **Minimum 15px selection** — prevents accidental zoom from regular clicks or taps
-- **Time formatting** — selection labels show time only for ranges under 24H, date + time for longer ranges
+- **Time formatting** — selection labels show the date and the time, for example *10/12 11:00*
 - **Picker aware** — changing the period via the interval picker or the date picker resets any active zoom and fetches fresh data
 
 
@@ -3743,14 +3842,15 @@ annotations:
 | `threshold` | Horizontal dashed line at a fixed value, entity state, or entity attribute |
 | `band` | Horizontal shaded band between `value` and `value_end`. Both accept numbers, entity IDs, or `entity.attribute` paths |
 | `event` | Vertical marker — entity-driven (at each transition into a state or attribute value) or manual (fixed timestamp) |
-| `span` | Vertical shaded band — entity-driven (duration in a specific state or attribute value) or manual (fixed start/end timestamps) |
+| `span` | Vertical shaded band — entity-driven (duration in a specific state or attribute value) or manual (fixed start/end timestamps). With `under` it shades only the [area under a line](#area-under-a-line) *(v2027.01.1)* |
 
 | Option | Applies to | Description |
 |--------|-----------|-------------|
 | `entity` | event, span | Entity whose history drives the annotation |
 | `state` | event, span | The state to match — or, with `attribute`, the attribute value to match. Default: `on`. Numbers compare numerically, so `100` also matches `100.0` |
 | `attribute` | event, span | Match one of the entity's attributes instead of its state, e.g. `percentage`. Dots reach nested attributes (`hvac_action`, `forecast.0.condition`) *(v4.03)* |
-| `opacity` | All types | Prominence of the annotation (0–1) — fill for bands/spans, stroke for thresholds/events, **and its label** *(v3.32)*. Default: 0.15 for bands/spans, 1 for thresholds/events |
+| `under` | span | *(v2027.01.1)* Fill only the area under the line of one entity, or part of its bars, instead of the full height of the chart, e.g. under the temperature while the thermostat is heating. Takes the ID of an entity on this card, `entity.attribute`, the name shown on the card, or `true` for the first entity drawn. Default: none (full height). See [Area under a line](#area-under-a-line) |
+| `opacity` | All types | Prominence of the annotation (0–1) — fill for bands/spans, stroke for thresholds/events, **and its label** *(v3.32)*. Default: 0.15 for bands/spans, 0.5 for spans with `under` *(v2027.01.1)*, 1 for thresholds/events |
 | `label_opacity` | All types | Opacity of the label only (0–1), overriding whatever `opacity` would give it. Default: none *(v3.32)* |
 | `show_values` | threshold, band | Show numeric values alongside the label. Default: true |
 | `label` | All types | Text label displayed on the annotation |
@@ -3762,7 +3862,7 @@ annotations:
 | `line_style` | threshold, event | `solid`, `dashed` or `dotted`. Default: `dashed` for thresholds, `dotted` for events |
 | `y_axis` | threshold, band | Set to `secondary` to position the annotation against the secondary Y axis |
 
-> The editor's annotation rows expose **Type**, **Source/Value** (for entity-driven events and spans: **Entity**, **Attribute** and **State**), **Label**, **Color**, **Opacity** and **Show Values**. The remaining options — `label_opacity`, `label_color`, `label_font_size`, `label_position`, `line_width`, `line_style` and `y_axis` — are YAML only.
+> The editor's annotation rows expose **Type**, **Source/Value** (for entity-driven events and spans: **Entity**, **Attribute** and **State**), **Fill Under** for time spans *(v2027.01.1)*, **Label**, **Color**, **Opacity** and **Show Values**. The remaining options — `label_opacity`, `label_color`, `label_font_size`, `label_position`, `line_width`, `line_style` and `y_axis` — are YAML only.
 
 Threshold and band values accept: `22.5` (number), `sensor.x` (entity state), `sensor.x.attribute` (entity attribute with nested path support).
 
@@ -3835,6 +3935,72 @@ annotations:
 ```
 
 Numbers compare numerically (`100` matches `100.0`), everything else compares as text. Nested attributes are reached with dots (`forecast.0.condition`). The card asks Home Assistant for the full attribute history of that entity, including updates that changed only the attribute, so a speed change while the fan stays `on` is seen.
+
+<a id="area-under-a-line"></a>
+
+**Area under a line** *(v2027.01.1)* — a time span normally colors the full height of the chart. Add `under` with an entity of the card, and it fills only the area under the line of that entity. This is how Home Assistant's own history shades a thermostat: orange under the temperature while it is heating. `state` takes one value, so heating and cooling are two annotations under the same line:
+
+```yaml
+type: custom:statistics-graph-chart-card
+card_header: Living Room
+hours_to_show: 24
+points_per_hour: 12            # one value every 5 minutes
+lower_bound: 15                # a few degrees below your lowest temperature
+entities:
+  - entity: sensor.living_room_temperature
+    name: Temperature
+    graph_type: step
+    show_fill: false           # only the heating and cooling times are filled
+    color: "#90a4ae"
+annotations:
+  - type: span
+    entity: climate.living_room
+    attribute: hvac_action     # what the thermostat is doing
+    state: heating
+    under: sensor.living_room_temperature
+    color: "#ff9800"           # orange while heating
+  - type: span
+    entity: climate.living_room
+    attribute: hvac_action
+    state: cooling
+    under: sensor.living_room_temperature
+    color: "#2196f3"           # blue while cooling
+```
+
+It works with bars too. Here the electricity price turns green while the car is charging:
+
+```yaml
+type: custom:statistics-graph-chart-card
+card_header: Electricity Price
+graph_start: day
+show_full_period: true
+group_by: hour
+lower_bound: "~0"              # bars from zero, so that cheap hours stay visible
+entities:
+  - entity: sensor.electricity_price
+    name: Price
+    graph_type: bar
+    decimals: 3
+    color: "#90a4ae"
+annotations:
+  - type: span
+    entity: binary_sensor.car_charging
+    state: "on"
+    under: sensor.electricity_price
+    color: "#2ecc71"           # green while the car is charging
+```
+
+- **What `under` takes:** the ID of an entity on this card, its `statistic_id`, or the name shown on the card. If the card shows several attributes of one entity, add the attribute: `climate.living_room.current_temperature`. `true` means the first entity drawn. If an entity is on the card more than once, its first drawn line or bars count.
+- **Lines, areas and steps:** the color fills the area from the line down to the bottom of the chart, or to the zero line if the chart shows it, also with `show_fill: false`. For values below zero, such as a freezer's, it fills the area above the line, up to the zero line or to the top of the chart. In a stack only the layer of that entity is filled.
+- **Bars:** every bar stands for its own period, so on an hourly chart a span that starts at 01:30 colors the right half of the 01:00 bar. The colored part shows when, not how much. In a stack only the segment of that entity is colored.
+- **Height of the area:** the axis does not start at zero by itself. A `lower_bound` a few degrees below the lowest temperature gives the area its height; for values below zero it is an `upper_bound` a few degrees above the highest one.
+- **The look of Home Assistant's history** comes from `graph_type: step`, `show_fill: false` and `points_per_hour: 12`, as in the first example. With `group_by: raw` the line would end at the last change of the sensor.
+- **Color and label:** `opacity` is 0.5 unless you set it. `color`, `label` and a manual `start` / `end` work as for every span, and the label stays at the top of the chart. The label fades only when `opacity` is below 0.15, as on every span; `label_opacity` sets its strength directly.
+- **Several lines:** list the filled entity first, or give it a lower `z_index`, so that its color does not cover the other lines.
+- **Hidden entities:** while the entity is not drawn (hidden in the legend, `show_graph: false`, `enabled: false`, on another chart page, or without data), its spans are not drawn either. If `under` names something that is not on the card, or an entity drawn as a state strip or as candlesticks, the span keeps the full height.
+- **More ideas:** the battery level while it is charging, the humidity while the fan runs, CO₂ while a window is open, the price in the cheap hours, or your holiday with a fixed `start` and `end`.
+
+> **Editor:** Chart Settings → **Overlay** tab → *Annotations* → an annotation of the type *Time span* → **Fill Under**, beside *Source*: *Full height* or an entity of the card. If the same entity is on the card twice, give the second row a name to see it in the list; rows with an attribute are listed anyway.
 
 **Opacity** — control the prominence of each annotation with the `opacity` option (0–1). Applies to all types: fill opacity for bands and spans, stroke opacity for threshold lines and event markers, **and the annotation's label** *(v3.32)* — so a faded annotation fades as a whole instead of keeping a solid caption on top.
 
@@ -4017,7 +4183,7 @@ In this setup:
 |---|---|
 | `"bedroom"` | Syncs only with other cards that have `tooltip_sync_group: "bedroom"` |
 | `"kitchen"` | Syncs only with "kitchen" cards |
-| *(empty / not set)* | Syncs with **all** tooltip-synced cards on the page, regardless of their group |
+| *(empty / not set)* | Syncs with other **ungrouped** tooltip-synced cards only — an empty group never matches a named one |
 | `tooltip_sync: false` | Card does not participate in sync at all |
 
 > **Tip:** The group name is completely arbitrary — use room names, floor numbers, or any string you like. It just needs to match across the cards you want to link.
@@ -4334,14 +4500,14 @@ entities:
 ```yaml
 type: custom:statistics-graph-chart-card
 card_header: Energy Today
+group_by: hour
 entities:
   - entity: sensor.daily_energy
     name: Consumption
     graph_type: bar
     color: "#2ecc71"
     show_in_legend: true
-    aggregate_func: sum
-    group_by: hour
+    aggregate_func: change
 ```
 
 
@@ -4354,22 +4520,25 @@ On bar charts, hovering a bar shades the background of the entire period under t
 
 ```yaml
 type: custom:statistics-graph-chart-card
+hours_to_show: 168
 period_highlight: true
 period_highlight_color: rgba(128,128,128,0.3)   # optional; empty = subtle theme grey
-graph_type: bar
 group_by: date
 entities:
-  - sensor.garage_temp
-  - sensor.kids_room_temp
-  - sensor.living_room_temp
+  - entity: sensor.garage_temp
+    graph_type: bar
+  - entity: sensor.kids_room_temp
+    graph_type: bar
+  - entity: sensor.living_room_temp
+    graph_type: bar
 ```
 
 - Off by default. Enable with `period_highlight: true`.
 - `period_highlight_color` accepts any CSS color (hex, rgba, name) or variable. You can also set the `--sgc-period-highlight-color` CSS variable from a theme or `card_mod`. Leave it empty for a subtle theme grey.
-- The band follows the hovered period, so it lines up exactly with the bar group beneath it.
+- The band follows the hovered period, so it lines up exactly with the bar group beneath it. On an hourly chart it runs from one hour label to the next, like the [bars](#-period-bars) *(v2027.01.1)*.
 - Works whether or not `show_tooltip` is enabled — turn the tooltip off and you still get the period band on hover.
 - In the visual editor it lives in the **Tooltip** section.
-- Available in Timeline mode (bar and line charts).
+- Available in Timeline mode, on charts with bars.
 
 ---
 
@@ -5129,7 +5298,7 @@ card_mod:
 | `.sgc-stl-cell` | State Timeline | One state segment in the timeline. Round corners, color, or per-state styling go here. |
 | `.sgc-extrema` | Min/Max labels | The `<g>` holding all floating Min/Max value labels on bars / data points. |
 | `.sgc-ann-label` | Annotations | Every annotation caption, further qualified by `.sgc-ann-threshold-label`, `.sgc-ann-band-label`, `.sgc-ann-span-label`, `.sgc-ann-event-label`. Useful because label opacity is derived from the annotation's `opacity` — target these classes (or use `label_opacity`) to override it. |
-| `.sgc-ann-threshold` / `.sgc-ann-band` / `.sgc-ann-span` / `.sgc-ann-event` | Annotations | The annotation shapes themselves, drawn into `.sgc-annotations-bg` / `.sgc-annotations-fg`. |
+| `.sgc-ann-threshold` / `.sgc-ann-band` / `.sgc-ann-span` / `.sgc-ann-event` | Annotations | The annotation shapes themselves, drawn into `.sgc-annotations-bg` / `.sgc-annotations-fg`. A span with `under` is drawn inside the `.sgc-series` group of the entity it names and also has the class `.sgc-ann-under` *(v2027.01.1)*. |
 | `.sgc-dp-wrap` / `.sgc-dp-bar` | Date picker bar | `.sgc-dp-wrap` is the slot in the card; `.sgc-dp-bar` is the bar itself (variants `.dp-split` — navigator and shortcuts in different zones; this bar wraps onto a second row when they do not fit — and `.dp-center-stacked`). Inner parts include `.sgc-dp-nav`, `.sgc-dp-label`, `.sgc-dp-modes`, `.sgc-dp-preset`, `.sgc-dp-panel`. |
 | `.sgc-ip-wrap` / `.sgc-ip` / `.sgc-ip-btn` | Interval picker | `.sgc-ip-wrap` is the slot, `.sgc-ip` the row (with `.align-left` / `.align-center` / `.align-right`), `.sgc-ip-btn` each quick-select button (`.active` on the selected one). |
 
@@ -5310,6 +5479,7 @@ x_axis_datetime_format: DD MMM      # axis labels only; "system" = the card's ow
 #### What stays the same
 
 - The tooltip header, the extrema labels, the record time (`show_timestamp`), a comparison's date line in the tooltip and the State Timeline tooltips print the full `datetime_format`, whatever the axis shows.
+- Over a bar that fills its whole [period](#-period-bars) *(v2027.01.1)* the tooltip header prints the pattern for both ends of the period, *05/10 12:00 – 05/10 13:00* (on day and week bars only its date part), and only once when both ends read the same; a pattern without a time prints the date once on hourly and multi-hour bars, and one without a date, such as `HH:mm`, only the start on day and week bars (*00:00*). A comparison's date line names its period the same way. The extrema labels and record times keep the start of the period.
 - With `tooltip_match_axis: true` the tooltip header follows the axis instead: the axis pattern when the axis prints it, otherwise the card's own short date or time.
 - The State Timeline axis, the timestamps at the edges of a zoom selection and the date picker's range label keep their own format.
 - While an `auto_scale_rules` rule is active, the rule's own `datetime_format` / `x_axis_datetime_format` take the place of the card-level ones — see Custom Scale Rules under [Auto Scale Points](#-auto-scale-points).
@@ -5610,11 +5780,11 @@ The Chart Settings panel keeps the Chart Mode selector pinned on top and is divi
 
 | Tab | Contents |
 |-----|----------|
-| **Chart** | Chart mode, graph data (hours to show, points/hour, group by, update interval, visible window, scroll mode) and the visual options (grid, animate, stacked, sparkline, auto scale + custom scale rules, compact legend, legend click mode *(v2026.12.1)*, auto hide with a threshold *(v2026.12.1)*, export button…) |
-| **X Axis** | Labels (date format, font size, opacity, X axis interval), visibility and grid style |
+| **Chart** | Chart mode, graph data (hours to show, points/hour, group by, update interval, visible window, scroll mode) and the visual options (grid, animate, stacked, sparkline, auto scale + custom scale rules, compact legend, legend click mode *(v2026.12.1)*, auto hide with a threshold *(v2026.12.1)* and Remove from Legend *(v2026.12.2)*, export button…) |
+| **X Axis** | Labels (date format; bar spacing and corner radius when the card has a bar entity; font size, opacity, X axis interval), visibility and grid style |
 | **Y Axis** | Labels (custom axis text, ticks, decimals, font), visibility (Y and Y2, logarithmic), grid style and bounds (min range, lower/upper bounds) |
 | **Overlay** | On-card overlays: interval picker, attribute list, tooltip / zoom / scroll sync, battery icon, tooltip settings and annotations |
-| **Calendar** | Date navigation (the built-in date picker: modes, position, sync group, presets), the Energy Date Picker Sync toggle with its inline **Key** input *(v4.02)*, and the time window (graph start, show full period) |
+| **Calendar** | Date navigation (the built-in date picker: modes, position, sync group, presets), the Energy Date Picker Sync toggle with its inline **Key** input *(v4.02)*, and the time window (graph start, show full period, graph span *(v2027.01.1)*) |
 
 Card-wide appearance options live in a separate **Card Settings** panel (since v3.34) with three tabs: **Header & Icon** (title, size, alignment, color; MDI or image icon, position, size), **Card Styling** (height, background, border, radius, padding, background image + blur) and **Localization** (card language, time zone).
 
@@ -5661,7 +5831,7 @@ Changing the Chart Mode dropdown instantly reconfigures the entire editor. The C
 | When Chart Mode is… | Visible tabs | What's hidden inside |
 |---|---|---|
 | **Timeline** | All five tabs | Nothing — full editor |
-| **Scatter** | Chart, X Axis, Y Axis, Overlay, Calendar | Stacked / Sparkline / Animate / Auto Scale (+ Custom Scale Rules) / Visible Window + Scroll Mode / Extended Window hidden in Chart. In X Axis the label options stay (X Label Size / Opacity / Color) — what goes is X Ticks, Date Label Color, X Axis Interval, Bar Spacing and the whole Grid block. In Y Axis the bounds, the Y2-Axis and Y Ticks toggles, Round Ticks, the grid block, Y Axis Format (number format) and Logarithmic go — the label, tick-count, decimals and tick-format options stay. |
+| **Scatter** | Chart, X Axis, Y Axis, Overlay, Calendar | Stacked / Sparkline / Animate / Auto Scale (+ Custom Scale Rules) / Visible Window + Scroll Mode / Extended Window hidden in Chart. In X Axis the label options stay (X Label Size / Opacity / Color) — what goes is X Ticks, Date Label Color, X Axis Interval, Bar Spacing, Corner Radius and the whole Grid block. In Y Axis the bounds, the Y2-Axis and Y Ticks toggles, Round Ticks, the grid block, Y Axis Format (number format) and Logarithmic go — the label, tick-count, decimals and tick-format options stay. |
 | **Pie / Ranking / Polar Area / Radial Bar / Radar** | Chart, Overlay, Calendar | X Axis and Y Axis tabs gone. Chart keeps only the mode-relevant blocks (Pie block for pie, Ranking's Min / Max Value and Sort By, …). Overlay keeps the interval picker, attribute list, points/hour picker, group-by picker, tooltip and battery blocks. |
 | **Gauge / Box Plot / Waterfall / Histogram** | Chart, Overlay, Calendar | X Axis and Y Axis tabs gone — these modes read no axis settings at all. Gauge adds its own block in Chart; Histogram its Bins; Waterfall its Total. |
 | **Heatmap / Calendar** | All five tabs | The Y Axis tab keeps only the label and format options — bounds, ticks, grid, number format and Logarithmic go. |
