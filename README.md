@@ -3,7 +3,10 @@
 # 📊 Home Assistant - Statistics Graph Chart Card
 
 **One Home Assistant card for all your charts.**<br>
-Lines, bars, gauges, heatmaps and more, with the live values on top. Set everything up in the visual editor or in YAML.
+Lines, bars, gauges, heatmaps and more, with the live values on top. Set everything up in the visual editor or in YAML. ## 
+
+⭐ Support
+If you like the card, give it a ⭐ on GitHub or buy me a coffee. <a href="https://www.buymeacoffee.com/cataseven" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="30"></a>
 
 [![GitHub Release](https://img.shields.io/github/release/cataseven/Statistics-Graph-Chart-Card.svg)](https://github.com/cataseven/Statistics-Graph-Chart-Card/releases)
 [![HACS](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/integration)
@@ -23,10 +26,6 @@ Lines, bars, gauges, heatmaps and more, with the live values on top. Set everyth
 - **No YAML needed.** Every common option is in the visual editor, in 16 languages. There are no other cards or libraries to install.
 
 This page lists every option with a short description, examples and pictures. The [wiki](https://github.com/cataseven/Statistics-Graph-Chart-Card/wiki) explains each feature step by step.
-
-## ⭐ Support
-
-If you like the card, give it a ⭐ on GitHub or buy me a coffee. <a href="https://www.buymeacoffee.com/cataseven" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="40"></a>
 
 ## See it in action
 
