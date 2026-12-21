@@ -895,7 +895,7 @@ entities:
 
 | Option | Values | Default | What it does |
 |---|---|---|---|
-| `group_by` | `interval`, `hour`, `2h` … `12h`, `date`, `week`, `month`, `year`, `raw` | `interval` | One point or bar for each of these periods. `interval` uses `points_per_hour`, `raw` shows every recorded value. |
+| `group_by` | `interval`, `hour`, `2h` … `12h`, `date`, `week`, `month`, `year`, `raw` | `interval` | One point or bar for each of these periods. `interval` uses `points_per_hour`, `raw` shows every recorded value (for more than 24 hours add `data_source: history`). |
 | `points_per_hour` | whole number | `2` | Points per hour with `group_by: interval`. `12` is one point every 5 minutes. |
 | `auto_scale_points` | `true`, `false` | `false` | Choose the grouping to suit the visible period: half hours for a day, days for a month. |
 | `auto_scale_rules` | list | – | Your own limits for `auto_scale_points`: `up_to_hours`, `group_by` and `points_per_hour` for each rule. |
@@ -1047,7 +1047,8 @@ entities:
 | `min_bound_range_secondary` | number, entity ID | – | The same for the right axis. |
 | `logarithmic` | `true`, `false` | `false` | Logarithmic axis, for values from very small to very large. |
 | `y_axis_ticks` | number | `4` | About how many divisions, for both axes. Exact with `y_axis_round_ticks: false`. |
-| `y_axis_round_ticks` | `true`, `false` | `true` | Only round numbers on the left axis; the right axis puts its numbers at the same heights. `false` divides both ranges evenly. |
+| `y2_axis_ticks` | number | as the left axis | Divisions of the right axis, if they should differ from the left one. The grid lines stay with the left axis. |
+| `y_axis_round_ticks` | `true`, `false` | `true` | Only round numbers on the left axis; the right axis puts its numbers at the same heights, unless `y2_axis_ticks` is set. `false` divides both ranges evenly. |
 | `y_axis_decimals` | number | automatic | Decimals of the axis numbers. |
 | `y_axis_number_format` | `system`, `comma`, `dot` | `system` | `1.234,56` or `1,234.56`. `system` follows Home Assistant. |
 | `y_axis_format` | `h:mm`, `h:mm:ss`, `mm:ss`, `d h:mm`, `"{…}"` | – | Show values as a duration or with your own formula, such as `"{fixed(value/1000,1)} kW"`. |
@@ -1369,6 +1370,7 @@ What each entry of `annotations` can contain:
 | `time` | event | A fixed time instead of an entity | – |
 | `start`, `end` | span | Fixed times instead of an entity | – |
 | `under` | span | Color only the area below the line of this entity | – |
+| `fill_from` | span | Where the color starts: `bottom` = lower edge of the chart, `zero` = zero line | `zero` with `under`, otherwise `bottom` |
 | `label` | all | Text beside it | – |
 | `color` | all | Color | – |
 | `opacity` | all | Strength, `0`–`1` | `0.15` for areas, `0.5` with `under`, `1` for lines |
@@ -1426,7 +1428,7 @@ entities:
 
 | Option | Values | Default | What it does |
 |---|---|---|---|
-| `aggregate_func` | `avg`, `min`, `max`, `last`, `first`, `median`, `sum`, `change`, `delta`, `diff` | `avg` | Which number a point shows. See [Aggregation](#aggregation). |
+| `aggregate_func` | `avg`, `time_weighted_avg`, `min`, `max`, `last`, `first`, `median`, `sum`, `change`, `delta`, `diff` | `avg` | Which number a point shows. See [Aggregation](#aggregation). |
 | `group_by` | `hour`, `2h` … `12h`, `date`, `week`, `month`, `year` | – | Another grouping for this entity, for example a daily bar behind an hourly line. |
 | `points_per_hour` | whole number | – | Another resolution for this entity. |
 | `decimals` | number | `1` | Decimals of the value. |
@@ -1841,7 +1843,7 @@ entities:
 
 | Option | Values | Default | What it does |
 |---|---|---|---|
-| `break_on_null` | `true`, `false` | `false` | Leave a gap when no new value came for a while (at most 30 minutes), for example because the sensor was unavailable. |
+| `break_on_null` | `true`, `false` | `false` | Leave a gap when no new value came for a while (at most 30 minutes), for example because the sensor was unavailable. With `raw` and `time_weighted_avg` only while it was unavailable. |
 | `carry_forward_ms` | milliseconds | – | Your own limit for such a gap. |
 | `state_map` | list | – | Order, names and colors for text states: `value` (the state), `label` and `color` for each. |
 | `share_state` | a state, such as `on` | – | The state that `state_timeline_show_share` measures. |
@@ -1864,6 +1866,9 @@ What `aggregate_func` makes of the values 10, 25, 5, 30, 28 in one hour or day:
 | `change` | 40 | all increases added up | energy, gas and water meters |
 | `diff` | 18 | last minus first | how much it rose or fell |
 | `delta` | 25 | highest minus lowest | how much it moved |
+| `time_weighted_avg` | – | average, each value counts for as long as it lasted | power and other sensors that report only when they change |
+
+With 1 kW for 45 minutes and 3 kW for 15 minutes, `time_weighted_avg` gives 1.5 for the hour and `avg` gives 2.
 
 ### Axis limits
 
