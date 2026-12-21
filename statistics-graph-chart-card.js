@@ -2527,7 +2527,7 @@ function compressedSampleForCache(r, needsAttrs) {
   out.attributes = (needsAttrs && r.a && typeof r.a === "object") ? r.a : null;
   return out;
 }
-const AGG_VALID = new Set(["min", "max", "sum", "avg", "mean", "first", "last", "median", "delta", "diff", "change"]);
+const AGG_VALID = new Set(["min", "max", "sum", "avg", "mean", "time_weighted_avg", "first", "last", "median", "delta", "diff", "change"]);
 class DataProcessor {
   static lttbGapAware(points, threshold) {
     if (!Array.isArray(points) || points.length <= threshold || threshold < 3) return points;
@@ -2593,6 +2593,56 @@ class DataProcessor {
     sampled[sIdx++] = points[len - 1];
     return sampled;
   }
+  // Recorder states are steps. Integrate their intersection with successive
+  // half-open buckets in one pass. Unknown time contributes to neither sum.
+  static weightedReader(points, maxAge = null) {
+    let i = 0;
+    return (start, end, t, range, candle) => {
+      let area = 0, duration = 0, low = Infinity, high = -Infinity, open, close;
+      while (i < points.length && points[i].t < end) {
+        const p = points[i];
+        const next = points[i + 1]?.t ?? Infinity;
+        const expires = isNum(maxAge) && maxAge > 0 ? p.t + maxAge : Infinity;
+        const ms = Math.min(end, next, expires) - Math.max(start, p.t);
+        if (ms > 0 && isNum(p.v)) {
+          area += p.v * ms;
+          duration += ms;
+          low = Math.min(low, p.bMin ?? p.v);
+          high = Math.max(high, p.bMax ?? p.v);
+          open ??= p.v;
+          close = p.v;
+        }
+        if (next > end) break;
+        i++;
+      }
+      const result = { t, v: duration ? area / duration : null };
+      if (range) {
+        result.bMin = duration ? low : null;
+        result.bMax = duration ? high : null;
+      }
+      if (candle) Object.assign(result, {
+        o: open ?? null, c: close ?? null, h: duration ? high : null, l: duration ? low : null,
+      });
+      return result;
+    };
+  }
+  static weightedCalendar(points, groupBy, start, end, tz, candle, firstWd, maxAge) {
+    if (!points.length || !(start < end)) return [];
+    const read = DataProcessor.weightedReader(points, maxAge);
+    const out = [];
+    // Count repeated local hours separately on the autumn DST transition.
+    const hourly = groupBy === "hour";
+    let t = hourly
+      ? start - tzParts(start, tz).mi * 60000 - ((start % 60000 + 60000) % 60000)
+      : calendarCellStartMs(start, groupBy, tz, firstWd);
+    while (t < end) {
+      const next = hourly ? t + 3600000 : calendarCellEndMs(t, groupBy, tz, firstWd);
+      if (!(next > t)) break;
+      out.push(read(Math.max(start, t), Math.min(end, next), t, true, candle));
+      t = next;
+    }
+    return out;
+  }
   static groupPoints(points, bucketMs, startMs, endMs, aggFunc, withRange, opts = {}) {
     if (!points?.length || !bucketMs || endMs <= startMs) return points || [];
     const MAX_BUCKETS = 2000;
@@ -2625,6 +2675,8 @@ class DataProcessor {
     const anchorStart = !!opts.anchorStart;
     const needOhlc = !!opts.ohlc;
     const sorted = points;
+    const weighted = aggFunc === "time_weighted_avg"
+      ? DataProcessor.weightedReader(points, opts.carryForwardMs) : null;
     const out = new Array(numBuckets);
     let dataIdx = 0;
     let lastKnown = null;
@@ -2655,6 +2707,11 @@ class DataProcessor {
       const bMid = (bStart + bEnd) / 2;
       let tPos = anchorStart ? bStart : bMid;
       if (clampTip && bStart <= tipMs && tipMs < bEnd) tPos = tipMs;
+      if (weighted) {
+        out[i] = weighted(Math.max(startMs, bStart), Math.min(bEnd, carryLimit), tPos, withRange, needOhlc);
+        if (!anchorStart) out[i].cell = bStart;
+        continue;
+      }
       while (dataIdx < sorted.length && sorted[dataIdx].t < bStart) dataIdx++;
       const vals = [];
 
@@ -2720,6 +2777,7 @@ class DataProcessor {
       }
       if (!anchorStart) out[i].cell = bStart;
     }
+    if (weighted) return out;
     let firstKnownIdx = -1;
     for (let i = 0; i < out.length; i++) {
       if (out[i].v !== null) { firstKnownIdx = i; break; }
@@ -2960,7 +3018,8 @@ class DataProcessor {
       const src = damp
         ? DataProcessor.dampResetBoundaryMax(preBucketFull, groupBy, aggFunc, tz, !!isCounter)
         : preBucketFull;
-      bucketed = DataProcessor.calendarGroup(src, groupBy, aggFunc, endMs, tz, isCandle, ctx?.firstWd ?? 1);
+      bucketed = DataProcessor.calendarGroup(src, groupBy, aggFunc, endMs, tz, isCandle, ctx?.firstWd ?? 1,
+        { nowMs, carryPastNow, carryForwardMs: ent.carry_forward_ms });
       if (!ent.break_on_null) {
         const lastRawT = preBucketFull.length ? preBucketFull[preBucketFull.length - 1].t : null;
         bucketed = DataProcessor.carryStateInGaps(bucketed, groupBy, aggFunc, { endMs, lastRawT, tz, nowMs });
@@ -3038,7 +3097,12 @@ class DataProcessor {
     if (!damp.size) return pts;
     return pts.map((q) => (damp.has(q) ? { ...q, v: damp.get(q) } : q));
   }
-  static calendarGroup(pts, groupBy, aggFunc, endMs, tz, needOhlc, firstWd = 1) {
+  static calendarGroup(pts, groupBy, aggFunc, endMs, tz, needOhlc, firstWd = 1, opts = {}) {
+    if (aggFunc === "time_weighted_avg" && pts?.length) {
+      const stop = opts.carryPastNow ? endMs : Math.min(endMs, opts.nowMs ?? Date.now());
+      return DataProcessor.weightedCalendar(pts, groupBy, opts.startMs ?? pts[0].t, stop,
+        tz, needOhlc, firstWd, opts.carryForwardMs);
+    }
     if (!pts || !pts.length) return [];
     const groups = {};
     const hasEnd = (typeof endMs === "number" && Number.isFinite(endMs));
@@ -3107,7 +3171,7 @@ class DataProcessor {
   }
   static carryStateInGaps(pts, groupBy, aggFunc, opts = {}) {
     if (!pts || pts.length === 0) return pts || [];
-    const deltaStyle = new Set(["change", "sum", "diff", "delta"]);
+    const deltaStyle = new Set(["change", "sum", "diff", "delta", "time_weighted_avg"]);
     if (deltaStyle.has(aggFunc)) return pts;
     const tz = opts.tz;
     const stepMs = (ms) => {
@@ -18504,7 +18568,7 @@ class StatisticsGraphChartCard extends HTMLElement {
             } else {
               v = parseFloat(rawValue);
             }
-            if (isNaN(v)) return null;
+            if (isNaN(v)) return ent.aggregate_func === "time_weighted_avg" ? { t: s.t, v: null } : null;
             return { t: s.t, v };
           })
           .filter(Boolean);
@@ -19277,7 +19341,7 @@ class StatisticsGraphChartCard extends HTMLElement {
       const sLive = this._graphData?.series?.find((x) => x.entity === ent);
       if (this._isHistoryAggregated(ent)) {
         const ag = ent.aggregate_func || "avg";
-        const histAvg = !!sLive && !sLive._isStat && (ag === "avg" || ag === "mean" || ag === "median");
+        const histAvg = !!sLive && !sLive._isStat && (ag === "time_weighted_avg" || ag === "avg" || ag === "mean" || ag === "median");
         if (!histAvg && ag !== "last" && ag !== "first" && ag !== "max" && ag !== "min") return;
       }
       const st = hass.states[ent.entity];
@@ -19312,7 +19376,7 @@ class StatisticsGraphChartCard extends HTMLElement {
         }
       } else {
         v = toNum(rawValue);
-        if (v === null) return;
+        if (v === null && ent.aggregate_func !== "time_weighted_avg") return;
       }
       const t = stamp ? new Date(stamp).getTime() : Date.now();
       (this._liveBuffer[liveKey] ||= []).push({ t, v });
@@ -19715,7 +19779,8 @@ class StatisticsGraphChartCard extends HTMLElement {
     const calModes = ["hour", "date", "week", "month", "year"];
     let refBucketed;
     if (calModes.includes(effGroupBy)) {
-      refBucketed = DataProcessor.calendarGroup(refPre, effGroupBy, effectiveAgg, endMs, dispTz, false, firstWd);
+      refBucketed = DataProcessor.calendarGroup(refPre, effGroupBy, effectiveAgg, endMs, dispTz, false, firstWd,
+        { startMs, nowMs, carryPastNow, carryForwardMs: ent.carry_forward_ms });
     } else if (bucket > 0) {
       refBucketed = DataProcessor.groupPoints(refPre, bucket, startMs, endMs, effectiveAgg, effectiveAgg === "delta", {
         deltaAgg: isDeltaSeries,
@@ -19788,7 +19853,8 @@ class StatisticsGraphChartCard extends HTMLElement {
         || this._statHourGrid(isStat, statPeriod, rowBucket, effGroupBy, endMs - startMs, dispTz);
       const bucket = statGrid && statGrid.bucketMs ? statGrid.bucketMs : rowBucket;
       tailBucketMs = isNum(bucket) && bucket > 0 ? bucket : 0;
-      let effectiveAgg = ent.aggregate_func;
+      // Statistics rows already represent periods, not changes of state.
+      let effectiveAgg = isStat && ent.aggregate_func === "time_weighted_avg" ? "avg" : ent.aggregate_func;
       if (isStat && effectiveAgg === "change") {
         effectiveAgg = "sum";
       }
@@ -19826,7 +19892,8 @@ class StatisticsGraphChartCard extends HTMLElement {
         if (dampOn) {
           mainPre = DataProcessor.dampResetBoundaryMax(mainPre, effGroupBy, effectiveAgg, _tz, this._isCounterEntity(ent));
         }
-        bucketed = DataProcessor.calendarGroup(mainPre, effGroupBy, effectiveAgg, endMs, _tz, (ent.graph_type || ent.type) === "candlestick", firstWd);
+        bucketed = DataProcessor.calendarGroup(mainPre, effGroupBy, effectiveAgg, endMs, _tz, (ent.graph_type || ent.type) === "candlestick", firstWd,
+          { startMs, nowMs, carryPastNow, carryForwardMs: ent.carry_forward_ms });
         if (!ent.break_on_null) {
           const lastRawT = (mainPre && mainPre.length > 0) ? mainPre[mainPre.length - 1].t : null;
           const carrySlackMs = (effGroupBy === "hour" && nowMs <= endMs + 60000) ? 7200000 : 0;
@@ -19924,6 +19991,7 @@ class StatisticsGraphChartCard extends HTMLElement {
       const gby = resolveGroupBy(cfg, effectiveH, ent);
       const regroupAgg = (() => {
         let a = ent.aggregate_func;
+        if (a === "time_weighted_avg") return "avg";
         if (a === "change" && (isStat || convertChange)) a = "sum";
         if (a === "diff" && (isStat || convertDiff)) a = "sum";
         if (ent.invert && a === "max") a = "min";
@@ -20072,7 +20140,7 @@ class StatisticsGraphChartCard extends HTMLElement {
     if (!this._isLiveTrackingNeeded()) return raw;
     if (resolveOffsetHours(ent.offset, this._hass) !== 0) return raw;
     const ag = ent.aggregate_func || "avg";
-    if (!["last", "first", "max", "min", "avg", "mean", "median"].includes(ag)) return raw;
+    if (!["last", "first", "max", "min", "avg", "mean", "median", "time_weighted_avg"].includes(ag)) return raw;
     const st = this._hass?.states?.[ent.entity];
     if (!st || st.state === "unknown" || st.state === "unavailable") return raw;
     const effAttr = this._effectiveAttribute(ent, idx);
@@ -20102,7 +20170,7 @@ class StatisticsGraphChartCard extends HTMLElement {
   }
   _statRowsHoldRunningAvg(ent, statPeriod, startMs, endMs) {
     const ag = ent.aggregate_func || "avg";
-    if (!(statPeriod === "day" || statPeriod === "week") || !(ag === "avg" || ag === "mean" || ag === "median")) return false;
+    if (!(statPeriod === "day" || statPeriod === "week") || !(ag === "avg" || ag === "mean" || ag === "median" || ag === "time_weighted_avg")) return false;
     if (this._config.group_by === "raw" || this._config.chart_mode === "state_timeline" || isStripEntity(ent)) return false;
     if ((ent.graph_type || ent.type) === "candlestick" || this._isCounterEntity(ent)) return false;
     return ["date", "week", "month", "year"].includes(resolveGroupBy(this._config, (endMs - startMs) / 3600000, ent));
@@ -23257,8 +23325,9 @@ class StatisticsGraphChartCardEditor extends HTMLElement {
         if (!st) return "";
         const attrs = Object.keys(st.attributes || {}).sort();
         return attrs.map(a => `<option value="${escapeHtml(a)}" ${(e.attribute ?? "") === a ? "selected" : ""}>${escapeHtml(a.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase()))}</option>`).join("");
-      })()}</select></div></div><div class="f"><label>${this._eT("Aggregation")} ${tip("How raw data points within each time bucket are combined. avg = mean (smoothest, ideal for measurement sensors like temperature/power). min/max = lowest/highest value. last/first = most recent / oldest value in the bucket. median = middle value when sorted (outlier-resistant). sum = total of all values. delta = max minus min (spread — how much the value fluctuated). change = sum of positive jumps between consecutive points — ideal for monotonic counters (energy/gas/water meters) because counter resets are ignored; auto-capped at daily buckets. diff = signed net change (last value minus first) — for fluctuating values like ratios, prices, temperatures, input_numbers where decreases are real movements rather than counter resets.", "On long-term statistics (a calendar group_by, or a window beyond the recorder's retention) sum needs a counter sensor (state_class total / total_increasing). A measurement sensor (W, °C, %) has no sum statistics and draws nothing — use avg or max, or change on its energy counter.")}</label><div class="sw"><select class="e-aggregate_func">${[ "avg", "min", "max", "last", "first", "median", "sum", "change", "diff", "delta" ].map(a => mkOpt(a, ag, {
+      })()}</select></div></div><div class="f"><label>${this._eT("Aggregation")} ${tip("How raw data points within each time bucket are combined. avg = arithmetic mean of samples. time_weighted_avg = mean by elapsed time for Recorder states (uses avg for statistics). min/max = lowest/highest value. last/first = most recent / oldest value in the bucket. median = middle value when sorted (outlier-resistant). sum = total of all values. delta = max minus min (spread — how much the value fluctuated). change = sum of positive jumps between consecutive points — ideal for monotonic counters (energy/gas/water meters) because counter resets are ignored; auto-capped at daily buckets. diff = signed net change (last value minus first) — for fluctuating values like ratios, prices, temperatures, input_numbers where decreases are real movements rather than counter resets.", "On long-term statistics (a calendar group_by, or a window beyond the recorder's retention) sum needs a counter sensor (state_class total / total_increasing). A measurement sensor (W, °C, %) has no sum statistics and draws nothing — use avg or max, or change on its energy counter.")}</label><div class="sw"><select class="e-aggregate_func">${[ "avg", "time_weighted_avg", "min", "max", "last", "first", "median", "sum", "change", "diff", "delta" ].map(a => mkOpt(a, ag, {
         avg: "Avg",
+        time_weighted_avg: "Time-weighted average",
         min: "Min",
         max: "Max",
         last: "Last",
