@@ -3,7 +3,7 @@
 # 📊 Home Assistant - Statistics Graph Chart Card
 
 **One Home Assistant card for all your charts.**<br>
-Lines, bars, gauges, heatmaps and more, with the live values on top. Set everything up in the visual editor or in YAML.
+Lines, bars, gauges, heatmaps and more, with the live values on top. Set everything up in the VISIUAL EDITOR or in YAML.
 
 **⭐ Support**<br>
 If you like the card, give it a ⭐ on GitHub or buy me a coffee. <a href="https://www.buymeacoffee.com/cataseven" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="30"></a>
