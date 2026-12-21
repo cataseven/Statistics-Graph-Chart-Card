@@ -3,9 +3,9 @@
 # 📊 Home Assistant - Statistics Graph Chart Card
 
 **One Home Assistant card for all your charts.**<br>
-Lines, bars, gauges, heatmaps and more, with the live values on top. Set everything up in the visual editor or in YAML. ## 
+Lines, bars, gauges, heatmaps and more, with the live values on top. Set everything up in the visual editor or in YAML.
 
-⭐ Support
+**⭐ Support**<br>
 If you like the card, give it a ⭐ on GitHub or buy me a coffee. <a href="https://www.buymeacoffee.com/cataseven" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="30"></a>
 
 [![GitHub Release](https://img.shields.io/github/release/cataseven/Statistics-Graph-Chart-Card.svg)](https://github.com/cataseven/Statistics-Graph-Chart-Card/releases)
@@ -317,6 +317,81 @@ chart_mode: pie
 card_header: Energy this week
 hours_to_show: 168
 height: 220
+pie_label_format: percentage
+show_legend: true
+entities:
+  - entity: sensor.heating_energy
+    name: Heating
+    color: "#ff7043"
+    aggregate_func: change
+    show_state: false
+  - entity: sensor.car_energy
+    name: Car
+    color: "#42a5f5"
+    aggregate_func: change
+    show_state: false
+  - entity: sensor.washer_energy
+    name: Washer
+    color: "#66bb6a"
+    aggregate_func: change
+    show_state: false
+  - entity: sensor.fridge_energy
+    name: Fridge
+    color: "#ab47bc"
+    aggregate_func: change
+    show_state: false
+```
+
+**In 3D**, with a small gap between the slices:
+
+<img src="https://raw.githubusercontent.com/cataseven/Statistics-Graph-Chart-Card/main/images/readme/pie3d.png" alt="The same shares as a ring in 3D" width="480">
+
+```yaml
+type: custom:statistics-graph-chart-card
+chart_mode: pie
+card_header: Energy this week
+hours_to_show: 168
+height: 240
+pie_3d: true                  # depth and perspective
+pie_spacing: 3                # gap between the slices
+pie_label_format: percentage
+show_legend: true
+entities:
+  - entity: sensor.heating_energy
+    name: Heating
+    color: "#ff7043"
+    aggregate_func: change
+    show_state: false
+  - entity: sensor.car_energy
+    name: Car
+    color: "#42a5f5"
+    aggregate_func: change
+    show_state: false
+  - entity: sensor.washer_energy
+    name: Washer
+    color: "#66bb6a"
+    aggregate_func: change
+    show_state: false
+  - entity: sensor.fridge_energy
+    name: Fridge
+    color: "#ab47bc"
+    aggregate_func: change
+    show_state: false
+```
+
+**A full pie in 3D**, without the hole and the total in the middle:
+
+<img src="https://raw.githubusercontent.com/cataseven/Statistics-Graph-Chart-Card/main/images/readme/pie3dfull.png" alt="The same shares as a full pie in 3D" width="480">
+
+```yaml
+type: custom:statistics-graph-chart-card
+chart_mode: pie
+card_header: Energy this week
+hours_to_show: 168
+height: 240
+pie_3d: true
+pie_style: classic
+show_tooltip_total: false     # no total in the middle
 pie_label_format: percentage
 show_legend: true
 entities:
