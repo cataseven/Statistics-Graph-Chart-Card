@@ -3,7 +3,7 @@
 # 📊 Home Assistant - Statistics Graph Chart Card
 
 **One Home Assistant card for all your charts.**<br>
-Lines, bars, gauges, heatmaps and more, with the live values on top. Set everything up in the VISIUAL EDITOR or in YAML.
+Lines, bars, gauges, heatmaps and more, with the live values on top. Set everything up in the VISUAL EDITOR or in YAML.
 
 **⭐ Support**<br>
 If you like the card, give it a ⭐ on GitHub or buy me a coffee. <a href="https://www.buymeacoffee.com/cataseven" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="30"></a>
@@ -143,6 +143,7 @@ entities:
 |---|---|---|---|
 | `bar_spacing` | pixels | `4` | Gap between the bars. |
 | `bar_corner_radius` | pixels | automatic | Roundness of the bars. `0` gives square corners. |
+| `bar_max_width` | pixels | as wide as the time between the values | Widest a bar may be. A bar gets narrower around its own time, the X axis stays the same. For sensors with only a few values a day. |
 | `period_bars` | `true`, `false` | `true` | Bars fill their whole hour, day or week. `false` centers them on its start. |
 | `period_highlight` | `true`, `false` | `false` | Shade the hour, day or month under the pointer. |
 | `period_highlight_color` | color | – | Color of that shade. |
@@ -523,7 +524,7 @@ entities:
           color: "#e53935"
 ```
 
-The colors work like everywhere else, see [Colors](#colors). `show_cell_values: false` hides the numbers.
+The colors work like everywhere else, see [Colors](#colors). `show_cell_values: false` hides the numbers. With `graph_start: month` and `show_full_period: true` the whole month stands there, the coming days as empty cells.
 
 ### Scatter
 
@@ -710,6 +711,9 @@ entities:
 | Option | Values | Default | What it does |
 |---|---|---|---|
 | `waterfall_total` | `true`, `false` | `true` | Add the *Total* bar at the end. |
+| `waterfall_label_font_size` | pixels | `10` | Font size of the value at each bar. |
+
+`x_axis_font_size` sets the size of the names under the bars, `y_axis_font_size` the size of the axis numbers.
 
 ### Histogram
 
