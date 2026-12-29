@@ -16428,11 +16428,18 @@ class StatisticsGraphChartCard extends HTMLElement {
         || !!((cfg.show_interval_picker || cfg.interval_picker_group) && isNum(this._overrideHoursToShow));
       const windowHours = (end.getTime() - start.getTime()) / 3600000;
       const shouldSnapToday = !isAnchored && windowHours <= 24.5;
+      const isHistoricalDp = (cfg.show_date_picker
+        || (cfg.date_picker_group && this._dpSynced))
+        && !!this._dpMode && this._dpMode !== "custom"
+        && (this._dpOffset || 0) < 0;
+      const isPastPeriod = isHistoricalDp || end.getTime() < now.getTime();
       const gshRel = parseRelativeHour(cfg.graph_start_hour);
       if (gshRel !== null) {
-        const relStart = new Date(now.getTime() + gshRel);
-        if (relStart.getTime() > start.getTime() && relStart.getTime() < end.getTime()) {
-          start = relStart;
+        if (!isPastPeriod) {
+          const relStart = new Date(now.getTime() + gshRel);
+          if (relStart.getTime() > start.getTime() && relStart.getTime() < end.getTime()) {
+            start = relStart;
+          }
         }
       } else {
         const gsh = resolveDynamicValue(cfg.graph_start_hour, this._hass)
@@ -16459,9 +16466,11 @@ class StatisticsGraphChartCard extends HTMLElement {
       }
       const gehRel = parseRelativeHour(cfg.graph_end_hour);
       if (gehRel !== null) {
-        const relEnd = new Date(now.getTime() + gehRel);
-        if (relEnd.getTime() > start.getTime() && relEnd.getTime() !== end.getTime()) {
-          end = relEnd;
+        if (!isPastPeriod) {
+          const relEnd = new Date(now.getTime() + gehRel);
+          if (relEnd.getTime() > start.getTime() && relEnd.getTime() !== end.getTime()) {
+            end = relEnd;
+          }
         }
       } else {
         const geh = resolveDynamicValue(cfg.graph_end_hour, this._hass)
