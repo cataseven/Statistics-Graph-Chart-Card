@@ -1888,6 +1888,7 @@ With 1 kW for 45 minutes and 3 kW for 15 minutes, `time_weighted_avg` gives 1.5 
 | `DD/MM` | 24/01 | `MM/DD` | 01/24 |
 | `DD/MM HH:mm` | 24/01 14:35 | `MM/DD hh:mm A` | 01/24 02:35 PM |
 | `HH:mm` | 14:35 | `hh:mm A` | 02:35 PM |
+| `hA` | 2PM | `h:mm A` | 2:35 PM |
 | `YYYY-MM-DD` | 2026-01-24 | `YYYY-MM-DD HH:mm` | 2026-01-24 14:35 |
 | `DD MMM YYYY` | 24 Jan 2026 | `MMM YY` | Jan 26 |
 | `ddd` | Sat | `dddd` | Saturday |
