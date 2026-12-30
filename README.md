@@ -875,8 +875,8 @@ entities:
 
 | Option | Values | Default | What it does |
 |---|---|---|---|
-| `hours_to_show` | number | `24` | How many hours back the chart starts. `0.5` is half an hour, `8760` a year. Ignored when `graph_start` is set. |
-| `graph_start` | `day`, `tomorrow`, `week`, `month`, `year` | – | Start at the beginning of a calendar period instead of a number of hours ago. |
+| `hours_to_show` | number | `24` | How many hours back the chart starts. `0.5` is half an hour, `8760` a year. Ignored when `graph_start` is set, unless its entity holds no time. |
+| `graph_start` | `day`, `tomorrow`, `week`, `month`, `year`, entity ID | – | Start at the beginning of a calendar period instead of a number of hours ago, or at the time an entity holds (see below). |
 | `graph_span` | `48h`, `2d`, `1w`, `1mo`, `1y` | – | How long the chart runs from `graph_start`. `day` with `2d` and `show_full_period: true` shows today and tomorrow. |
 | `show_full_period` | `true`, `false` | `false` | Keep the whole period on the axis, also the part that is still to come. |
 | `graph_start_hour` | `0`–`24`, entity ID | – | Hide everything before this hour of each day. |
@@ -884,6 +884,32 @@ entities:
 | `year_start_month` | `1`–`12` | – | First month of the year period, for example `7` for a billing year from July. |
 | `year_start_day` | `1`–`31` | – | Day on which the year period starts. Goes with `year_start_month`. |
 | `time_zone` | `auto`, `local`, `server`, a zone such as `Europe/Berlin` | `auto` | Time zone of the axis, the tooltip and the day limits. |
+
+**Start from a moment you choose.** Give `graph_start` an entity that holds a time, and the chart starts there and grows. An automation, a script or a button on the dashboard can move the start, for example when you begin to cook:
+
+```yaml
+type: custom:statistics-graph-chart-card
+card_header: Brisket
+graph_start: input_datetime.cook_start
+auto_scale_points: true       # fine points at first, coarser as the chart grows
+entities:
+  - entity: sensor.probe_temperature
+    name: Probe
+```
+
+```yaml
+# In an automation or script: start the chart now
+action: input_datetime.set_datetime
+target:
+  entity_id: input_datetime.cook_start
+data:
+  timestamp: "{{ now().timestamp() }}"
+```
+
+- **What works:** an `input_datetime`, an `input_button` (its last press), a timestamp sensor, or an attribute such as `sensor.oven.started_at`. A time without a date means the last time the clock showed it.
+- **No time yet:** while the entity is `unknown`, unavailable or still in the future, the chart shows `hours_to_show`.
+- **Stop growing:** `graph_span: 12h` ends the chart 12 hours after the start. With `show_full_period: true` the axis covers those 12 hours from the beginning.
+- The date picker, the interval buttons and the Energy date sync take over the period as usual.
 
 ### Detail and data
 

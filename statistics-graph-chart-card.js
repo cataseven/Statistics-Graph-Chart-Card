@@ -1659,7 +1659,50 @@ function yearOfPeriod(p, ys) {
 function yearStartCuts(ys, gby) {
   return gby === "month" ? ys.d > 1 : gby === "year" && (ys.mo > 0 || ys.d > 1);
 }
+const START_ENTITY_RE = /^[a-z_]+\.[a-z0-9_]+(?:\..+)?$/i;
+const START_MAX_AGE_MS = 3660 * 86400000;
+const START_MIN_WINDOW_MS = 60000;
+const isStartEntity = (spec) => typeof spec === "string" && START_ENTITY_RE.test(spec.trim());
+// Moment held by an entity: ISO timestamp, input_datetime (server time zone) or epoch.
+// A time without a date means its latest occurrence.
+function parseMoment(raw, now, tz) {
+  const s = String(raw ?? "").trim();
+  if (/^\d+(\.\d+)?$/.test(s)) {
+    const n = Number(s);
+    return n >= 1e11 ? n : n >= 1e8 ? n * 1000 : null;
+  }
+  let m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(s);
+  if (m) {
+    const p = tzParts(now.getTime(), tz);
+    const at = (d) => zonedWallToMs(p.y, p.mo, d, +m[1], +m[2], +(m[3] || 0), tz);
+    const today = at(p.d);
+    return today > now.getTime() + START_MIN_WINDOW_MS ? at(p.d - 1) : today;
+  }
+  m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/.exec(s);
+  if (m) return zonedWallToMs(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0), tz);
+  if (!/^\d{4}-\d{2}-\d{2}[T ]/.test(s)) return null;
+  const ms = Date.parse(s.replace(" ", "T"));
+  return isNum(ms) ? ms : null;
+}
+function readStartEntity(spec, hass, now) {
+  const [, id, path] = /^([^.]+\.[^.]+)(?:\.(.+))?$/.exec(spec.trim()) || [];
+  const st = hass?.states?.[id];
+  if (!st) return null;
+  const raw = path ? getAttributePath(st.attributes, path.replace(/^attributes?\./, "")) : st.state;
+  return parseMoment(raw, now, hass?.config?.time_zone || null);
+}
+// Calendar word, start in ms, or null for the rolling hours_to_show window
+// (also while the entity holds no usable time or one still to come).
+function resolveGraphStart(config, hass, now = new Date()) {
+  const spec = config?.graph_start;
+  if (!isStartEntity(spec)) return spec || null;
+  const ms = readStartEntity(spec, hass, now);
+  const age = now.getTime() - ms;
+  if (ms === null || age < -START_MIN_WINDOW_MS || age > START_MAX_AGE_MS) return null;
+  return Math.min(ms, now.getTime());
+}
 function parseGraphStart(spec, now, tz, firstWd = 1, ys = resolveYearStart()) {
+  if (isNum(spec)) return new Date(spec);
   const p = tzParts(now.getTime(), tz);
   const wall = (y, mo, d) => new Date(zonedWallToMs(y, mo, d, 0, 0, 0, tz));
   switch (spec) {
@@ -1725,15 +1768,16 @@ function parseGraphSpan(raw) {
   } else if (/^years?$/i.test(s)) s = "12mo";
   return parseStlBucket(s);
 }
-function graphSpanEndMs(b, startMs, tz) {
+function graphSpanEndMs(b, startMs, tz, keepTime = false) {
   if (!b || !isNum(startMs)) return null;
   if (b.unit === "m" || b.unit === "h") return startMs + b.ms;
   const p = tzParts(startMs, tz);
+  const h = keepTime ? p.h : 0, mi = keepTime ? p.mi : 0, rest = keepTime ? startMs % 60000 : 0;
   if (b.unit === "mo") {
     const mo = p.mo + b.n;
-    return zonedWallToMs(p.y, mo, Math.min(p.d, new Date(p.y, mo + 1, 0).getDate()), 0, 0, 0, tz);
+    return zonedWallToMs(p.y, mo, Math.min(p.d, new Date(p.y, mo + 1, 0).getDate()), h, mi, 0, tz) + rest;
   }
-  return zonedWallToMs(p.y, p.mo, p.d + b.n * (b.unit === "w" ? 7 : 1), 0, 0, 0, tz);
+  return zonedWallToMs(p.y, p.mo, p.d + b.n * (b.unit === "w" ? 7 : 1), h, mi, 0, tz) + rest;
 }
 function resolveAnchorWindow(config, overrideHoursToShow, hass) {
   const now = new Date();
@@ -1743,8 +1787,9 @@ function resolveAnchorWindow(config, overrideHoursToShow, hass) {
     start = new Date(now.getTime() - overrideHoursToShow * 3600 * 1000);
     return { start, end };
   }
-  if (config.graph_start) {
-    start = parseGraphStart(config.graph_start, now, resolveDisplayTimeZone(hass, config), resolveFirstWeekday(hass), resolveYearStart(config));
+  const graphStart = resolveGraphStart(config, hass, now);
+  if (graphStart !== null) {
+    start = parseGraphStart(graphStart, now, resolveDisplayTimeZone(hass, config), resolveFirstWeekday(hass), resolveYearStart(config));
   } else {
     const hours = toNum(config.hours_to_show) ?? 24;
     start = new Date(now.getTime() - hours * 3600 * 1000);
@@ -16436,6 +16481,7 @@ class StatisticsGraphChartCard extends HTMLElement {
     };
     stampExtAnchor(null);
     const dispTz = resolveDisplayTimeZone(this._hass, cfg);
+    const graphStart = resolveGraphStart(cfg, this._hass, now);
     let spanWin = null;
     let maxForecastH = 0;
     for (const e of (this._entities || [])) {
@@ -16464,7 +16510,7 @@ class StatisticsGraphChartCard extends HTMLElement {
       return null;
     };
     const applyHourCaps = (start, end) => {
-      const isAnchored = !!cfg.graph_start
+      const isAnchored = graphStart !== null
         || !!cfg.show_full_period
         || !!(cfg.show_date_picker && this._dpMode)
         || !!(cfg.date_picker_group && this._dpSynced)
@@ -16540,7 +16586,7 @@ class StatisticsGraphChartCard extends HTMLElement {
           || (cfg.date_picker_group && this._dpSynced)) && !!this._dpMode;
         const energyControls = !!(cfg.energy_date_sync
           && this._energyStart && this._energyEnd);
-        if (!(isNum(nomH) && nomH > 0) && cfg.graph_start
+        if (!(isNum(nomH) && nomH > 0) && graphStart !== null && (spanWin || !isNum(graphStart))
             && !dpControls && !energyControls) {
           try {
             if (spanWin) {
@@ -16549,8 +16595,8 @@ class StatisticsGraphChartCard extends HTMLElement {
             } else {
               const fw = resolveFirstWeekday(this._hass);
               const ys = resolveYearStart(cfg);
-              const ps = parseGraphStart(cfg.graph_start, now, dispTz, fw, ys);
-              const pe = endOfPeriodFromGraphStart(cfg.graph_start, now, dispTz, fw, ys);
+              const ps = parseGraphStart(graphStart, now, dispTz, fw, ys);
+              const pe = endOfPeriodFromGraphStart(graphStart, now, dispTz, fw, ys);
               const h = (pe.getTime() - ps.getTime()) / 3600000;
               if (h > 0) { nomH = h; gsPeriodEndMs = pe.getTime(); }
             }
@@ -16613,8 +16659,9 @@ class StatisticsGraphChartCard extends HTMLElement {
       : null;
     const intervalActive = isNum(overrideH);
     let { start } = resolveAnchorWindow(cfg, overrideH, this._hass);
-    let end = now;
-    const span = cfg.graph_start && !intervalActive ? this._graphSpanFor(cfg, start.getTime(), dispTz) : null;
+    let end = isNum(graphStart) && !intervalActive
+      ? new Date(Math.max(now.getTime(), start.getTime() + START_MIN_WINDOW_MS)) : now;
+    const span = graphStart !== null && !intervalActive ? this._graphSpanFor(cfg, start.getTime(), dispTz) : null;
     if (span) {
       spanWin = { s: start.getTime(), e: span.endMs };
       this._graphSpan = span;
@@ -16625,12 +16672,12 @@ class StatisticsGraphChartCard extends HTMLElement {
     }
     if (!cfg.graph_start && cfg.graph_span != null && String(cfg.graph_span).trim() !== "") this._warnGraphSpan("graph_span works together with graph_start; for a rolling window use hours_to_show.");
     if (cfg.show_full_period && !intervalActive) {
-      const refSpec = cfg.graph_start || null;
+      const refSpec = graphStart;
       const fullEnd = endOfPeriodFromGraphStart(refSpec, now, dispTz, resolveFirstWeekday(this._hass), resolveYearStart(cfg));
       if (fullEnd.getTime() > end.getTime()) {
         const delta = fullEnd.getTime() - end.getTime();
         end = fullEnd;
-        if (!cfg.graph_start) {
+        if (graphStart === null) {
           const hours = toNum(cfg.hours_to_show) ?? 24;
           if (hours > 0 && hours % 24 === 0) {
             const fp = tzParts(fullEnd.getTime(), dispTz);
@@ -16641,7 +16688,7 @@ class StatisticsGraphChartCard extends HTMLElement {
         }
       }
     }
-    if (cfg.graph_start === "tomorrow" && start.getTime() > end.getTime()) {
+    if (graphStart === "tomorrow" && start.getTime() > end.getTime()) {
       end = endOfPeriodFromGraphStart("tomorrow", now, dispTz, resolveFirstWeekday(this._hass));
     }
     end = extendForForecast(end);
@@ -17120,6 +17167,7 @@ class StatisticsGraphChartCard extends HTMLElement {
       if (be && oldHass.states?.[be] !== hass?.states?.[be]) this._renderHeader();
       return;
     }
+    if (this._startEntityMoved(oldHass, hass)) this._scheduleUpdate();
     if (!this._baselineReady) return;
     this._refreshLiveLegend(oldHass);
     let entityChanged = false;
@@ -17180,6 +17228,14 @@ class StatisticsGraphChartCard extends HTMLElement {
     }
   }
   get hass() { return this._hass; }
+  _startEntityMoved(oldHass, hass) {
+    const spec = this._config.graph_start;
+    if (!isStartEntity(spec)) return false;
+    const id = spec.trim().split(".", 2).join(".");
+    if (oldHass.states?.[id] === hass?.states?.[id]) return false;
+    const now = new Date();
+    return readStartEntity(spec, oldHass, now) !== readStartEntity(spec, hass, now);
+  }
   connectedCallback() {
     _sgcLiveCards.add(this);
     this._setupVisibilityWatch();
@@ -18134,7 +18190,7 @@ class StatisticsGraphChartCard extends HTMLElement {
       this._warnGraphSpan(`graph_span "${raw}" is longer than 10 years; showing the period of graph_start.`);
       return null;
     }
-    const endMs = graphSpanEndMs(b, startMs, tz);
+    const endMs = graphSpanEndMs(b, startMs, tz, isStartEntity(cfg.graph_start));
     if (!b || !isNum(endMs) || endMs <= startMs) {
       this._warnGraphSpan(`graph_span "${raw}" is not a length — use e.g. 48h, 2d, 1w, 1mo or 1y; showing the period of graph_start.`);
       return null;
@@ -18147,7 +18203,7 @@ class StatisticsGraphChartCard extends HTMLElement {
     const cfg = this._config;
     const extOn = toNum(cfg.__sgcExtVisibleH) > 0;
     const span = this._graphSpan;
-    if (cfg.show_full_period || (cfg.graph_start && !extOn && !span)) return win;
+    if (cfg.show_full_period || (resolveGraphStart(cfg, this._hass) !== null && !extOn && !span)) return win;
     if (span) {
       let reach = 0;
       for (const ent of (this._entities || [])) {
@@ -19109,7 +19165,7 @@ class StatisticsGraphChartCard extends HTMLElement {
     if (c.energy_date_sync && this._energyStart) return false;
     if (c.show_date_picker || (c.date_picker_group && this._dpSynced)) return !!DATE_PICKER_RELATIVE_MODES[this._dpMode];
     if ((c.show_interval_picker || c.interval_picker_group) && isNum(this._overrideHoursToShow)) return true;
-    return !c.graph_start && !c.show_full_period;
+    return resolveGraphStart(c, this._hass) === null && !c.show_full_period;
   }
   _getDataSourceForRange(hours) {
     const groupBy = this._config?.chart_mode === "box" ? "interval" : resolveGroupBy(this._config, hours);
@@ -23414,7 +23470,7 @@ class StatisticsGraphChartCardEditor extends HTMLElement {
       week: this._eT("Week"),
       month: this._eT("Month"),
       year: this._eT("Year")
-    }[v])).join("")}</select></div></div><div class="f ys-f"><label>${this._eT("Year Starts On")} ${tip("First day of the Year period for the date picker and graph_start: year. 1 January (the default) keeps the calendar year; 1 July makes the Year run from 1 July to 30 June, the header reads 2026/27, the arrows step by that period, and compare: last_year lines up with it. Month and week periods, group_by buckets and the axis are not affected. YAML keys: year_start_month and year_start_day.")}</label><input type="hidden" id="year_start_month" value="${escapeHtml(String(card.year_start_month ?? ""))}"><input type="hidden" class="ys-day" value="${escapeHtml(String(card.year_start_day ?? ""))}"><button type="button" class="ys-btn" aria-haspopup="dialog" aria-expanded="false"><span>${escapeHtml(this._yearStartText(resolveYearStart(card)))}</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/></svg></button></div></div>\n            <label class="si mt8"><div class="st"><input id="show_full_period" type="checkbox" ${card.show_full_period ? "checked" : ""}><span class="ss"></span></div><div class="sl"><span class="sn">${this._eT("Show Full Period")} ${tip('Extends the X-axis end to cover the full period from the graph start, even when "now" is earlier. With Graph Start: tomorrow → end of tomorrow, week → next Monday 00:00, month → 1st of next month, year → the start of the next year. With Graph Start Hour or no anchor: end of today (midnight). Active in Date Picker (current period only) and Energy Sync as well. Bypassed when the Interval Picker is active. Note: graph_start=tomorrow automatically extends the window without this flag.')}</span></div></label>${card.graph_start ? `\n            <div class="r2 mt8"><div class="f"><label>${this._eT("Graph Span")} ${tip("How long the window runs from Graph Start: 48h, 2d, 1w, 1mo or 1y. Days, weeks and months follow the calendar, so 2d from Today ends at 00:00 the day after tomorrow. With Show Full Period, and always with Tomorrow, the axis covers the whole span; otherwise it ends at now and runs on as far as forecast values reach, up to the end of the span. Empty = the period of Graph Start. Not used while the Date Picker or Energy Date Sync sets the window: the field is greyed out and keeps its value.")}</label><input id="graph_span" type="text" placeholder="${card.show_date_picker || card.date_picker_group || card.sync_group || card.energy_date_sync ? escapeHtml(this._eT("Disabled")) : card.graph_start === "week" ? "1w" : card.graph_start === "month" ? "1mo" : card.graph_start === "year" ? "1y" : "1d"}" value="${escapeHtml(card.graph_span ?? "")}"${card.show_date_picker || card.date_picker_group || card.sync_group || card.energy_date_sync ? " disabled" : ""}></div></div>` : ""}\n          </div>\n          </div>\n          <div class="tc mtc ${mt === "overlay" ? "active" : ""}" data-mtc="overlay">\n          ${!isSpark ? `<div class="fg"><div class="fgl">${this._eT("Card Overlays")}</div>\n            <div class="sg">\n              <div class="overlay-row">\n                <label class="si"><div class="st"><input id="show_interval_picker" type="checkbox" ${card.show_interval_picker ? "checked" : ""}><span class="ss"></span></div><div class="sl"><span class="sn">${this._eT("Interval Picker")} ${tip("Shows predefined time interval buttons on the card. Hidden at runtime when Date Picker or Energy Date Sync is active (those take priority for time window control). The Group field next to the position keeps every card sharing that name on the same interval — receiving cards do not need the picker enabled, so one visible picker can drive the whole page.")}</span></div></label>\n                <div class="overlay-opt${card.show_interval_picker ? "" : " off"}"><div class="sw"><select id="interval_picker_position">${[ "left", "center", "right" ].map(v => mkOpt(v, card.interval_picker_position ?? "left", this._eT(v.charAt(0).toUpperCase() + v.slice(1)))).join("")}</select></div></div><input id="interval_picker_group" class="overlay-group-input" type="text" placeholder="${this._eT("Group")}" value="${escapeHtml(card.interval_picker_group ?? "")}">\n              </div>\n              <div class="overlay-row">\n                <label class="si"><div class="st"><input id="show_attribute_list" type="checkbox" ${card.show_attribute_list ? "checked" : ""}><span class="ss"></span></div><div class="sl"><span class="sn">${this._eT("Attribute List")} ${tip("Shows a compact dropdown list of attributes for entities.")}</span></div></label>\n                <div class="overlay-opt${card.show_attribute_list ? "" : " off"}"><div class="sw"><select id="attribute_list_position">${[ "left", "center", "right" ].map(v => mkOpt(v, card.attribute_list_position ?? "left", this._eT(v.charAt(0).toUpperCase() + v.slice(1)))).join("")}</select></div></div>\n              </div>\n              <div class="overlay-row">\n                <label class="si"><div class="st"><input id="show_pph_picker" type="checkbox" ${card.show_pph_picker ? "checked" : ""}><span class="ss"></span></div><div class="sl"><span class="sn">${this._eT("Points/Hour Picker")} ${tip("Shows a Points/Hour dropdown on the card itself, so the data resolution can be changed without opening the editor. Auto returns to the configured value. The selection persists per card and takes priority over Auto Scale while active. The Group field keeps the Points/Hour selection in sync across every card sharing that name — receivers do not need the picker visible, so one card can drive the page. Independent from the Group By picker's group.")}</span></div></label>\n                <div class="overlay-opt${card.show_pph_picker ? "" : " off"}"><div class="sw"><select id="pph_picker_position">${[ "left", "center", "right" ].map(v => mkOpt(v, card.pph_picker_position ?? "left", this._eT(v.charAt(0).toUpperCase() + v.slice(1)))).join("")}</select></div></div><input id="pph_picker_group" class="overlay-group-input" type="text" placeholder="${this._eT("Group")}" value="${escapeHtml(card.pph_picker_group ?? "")}">\n              </div>\n              <div class="overlay-row">\n                <label class="si"><div class="st"><input id="show_group_by_picker" type="checkbox" ${card.show_group_by_picker ? "checked" : ""}><span class="ss"></span></div><div class="sl"><span class="sn">${this._eT("Group By Picker")} ${tip("Shows a Group By dropdown on the card itself — switch between Interval, Hour, 2H/3H/4H/6H/12H, Date, Week, Month or Year bucketing without opening the editor. Auto returns to the configured value. The selection persists per card and takes priority over Auto Scale while active. The Group field keeps the Group By selection in sync across every card sharing that name — independent from the Points/Hour picker's group. The Group field is shared with the Points/Hour picker — one name keeps BOTH selections in sync across cards.")}</span></div></label>\n                <div class="overlay-opt${card.show_group_by_picker ? "" : " off"}"><div class="sw"><select id="group_by_picker_position">${[ "left", "center", "right" ].map(v => mkOpt(v, card.group_by_picker_position ?? "left", this._eT(v.charAt(0).toUpperCase() + v.slice(1)))).join("")}</select></div></div><input id="group_by_picker_group" class="overlay-group-input" type="text" placeholder="${this._eT("Group")}" value="${escapeHtml(card.group_by_picker_group ?? "")}">\n              </div>\n              ${isTL && !isSpark ? `<label class="si"><div class="st"><input id="brush_zoom" type="checkbox" ${card.brush_zoom !== false ? "checked" : ""}><span class="ss"></span></div><div class="sl"><span class="sn">${this._eT("Brush Zooming")} ${tip("Click and drag (desktop) or long-press and drag (mobile) on the graph to select a time range and zoom in. Double-click/double-tap resets to the original view.")}</span></div></label>` : ""}\n              ${isTL && !isSpark ? `<label class="si"><div class="st"><input id="drill_down" type="checkbox" ${card.drill_down ? "checked" : ""}><span class="ss"></span></div><div class="sl"><span class="sn">${this._eT("Drill Down")} ${tip("Click a single bucket on the graph to zoom into just that bucket — click a month bar to see its days, a day to see its hours. Double-click steps back out, same as brush zooming, and Zoom Sync carries the new window to grouped cards. Does nothing once the view is already a single bucket.")}</span></div></label>` : ""}\n              ${isTL && !isSpark ? `<label class="si"><div class="st"><input id="show_zoom_buttons" type="checkbox" ${card.show_zoom_buttons ? "checked" : ""}><span class="ss"></span></div><div class="sl"><span class="sn">${this._eT("Zoom Buttons")} ${tip("Adds small zoom in, zoom out and reset buttons to the top right of the chart. Each click halves or doubles the visible range around its centre; the reset button only appears once you have zoomed or drilled in, and returns the chart to its full window. Works alongside drag and double-click zooming, and is handy on touch screens where dragging needs a long press.")}</span></div></label>` : ""}\n              ${isPieLike ? `<label class="si"><div class="st"><input id="show_tooltip_total" type="checkbox" ${card.show_tooltip_total !== false ? "checked" : ""}><span class="ss"></span></div><div class="sl"><span class="sn">${this._eT("Center Total")} ${tip("Shows total value in the center of the chart. When off, Pie becomes a full pie instead of donut.")}</span></div></label>` : ""}\n              ${cm === "ranking" ? `<label class="si"><div class="st"><input id="show_tooltip_total" type="checkbox" ${card.show_tooltip_total !== false ? "checked" : ""}><span class="ss"></span></div><div class="sl"><span class="sn">${this._eT("Percentages")} ${tip("Shows percentage next to each bar and Share row in the hover tooltip.")}</span></div></label>` : ""}\n              ${cm === "radar" ? `<label class="si"><div class="st"><input id="show_tooltip_total" type="checkbox" ${card.show_tooltip_total !== false ? "checked" : ""}><span class="ss"></span></div><div class="sl"><span class="sn">${this._eT("Tooltip Total")} ${tip("Shows a Total row in the hover tooltip.")}</span></div></label>` : ""}\n              ${isTL && card.brush_zoom !== false ? `<div class="overlay-row">\n                <label class="si"><div class="st"><input id="zoom_sync" type="checkbox" ${card.zoom_sync ? "checked" : ""}><span class="ss"></span></div><div class="sl"><span class="sn">${this._eT("Zoom Sync")} ${tip("When you brush-zoom or double-click to reset on this card, the same time window is applied to all other cards sharing the group name. Group is optional — leave empty to sync with every other ungrouped card.")}</span></div></label>\n                <div class="overlay-opt${card.zoom_sync ? "" : " off"}"><input id="zoom_sync_group" type="text" placeholder="${this._eT("All cards")}" value="${escapeHtml(card.zoom_sync_group ?? "")}"></div>\n              </div>` : ""}\n              ${isTL ? `<div class="overlay-row">\n                <label class="si"><div class="st"><input id="scroll_sync" type="checkbox" ${card.scroll_sync ? "checked" : ""}><span class=\"ss\"></span></div><div class=\"sl\"><span class=\"sn\">${this._eT("Scroll Sync")} ${tip("Mirrors horizontal scrolling across all other cards in the same group. Most useful when Max Visible Interval is set on each card so they're actually scrollable. The scroll position is shared as a proportion (0–100% of the total range), so cards with different hours_to_show still land at the same relative point.")}</span></div></label>\n                <div class="overlay-opt${card.scroll_sync ? "" : " off"}"><input id="scroll_sync_group" type="text" placeholder="${this._eT("All cards")}" value="${escapeHtml(card.scroll_sync_group ?? "")}"></div>\n              </div>` : ""}\n            </div>\n            ${card.show_interval_picker ? `<div class="fg0 mt8"><label>${this._eT("Visible Intervals")} ${tip("Select which time interval buttons to show. Leave all selected for the full set. Deselect intervals to keep the picker compact on mobile.")}</label><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px" id="interval-chips">${[ "15m", "30m", "1H", "2H", "4H", "8H", "12H", "24H", "3D", "7D", "14D", "30D", "90D", "6M", "1Y" ].map(l => {
+    }[v])).join("")}</select></div></div><div class="f ys-f"><label>${this._eT("Year Starts On")} ${tip("First day of the Year period for the date picker and graph_start: year. 1 January (the default) keeps the calendar year; 1 July makes the Year run from 1 July to 30 June, the header reads 2026/27, the arrows step by that period, and compare: last_year lines up with it. Month and week periods, group_by buckets and the axis are not affected. YAML keys: year_start_month and year_start_day.")}</label><input type="hidden" id="year_start_month" value="${escapeHtml(String(card.year_start_month ?? ""))}"><input type="hidden" class="ys-day" value="${escapeHtml(String(card.year_start_day ?? ""))}"><button type="button" class="ys-btn" aria-haspopup="dialog" aria-expanded="false"><span>${escapeHtml(this._yearStartText(resolveYearStart(card)))}</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/></svg></button></div></div>\n            <label class="si mt8"><div class="st"><input id="show_full_period" type="checkbox" ${card.show_full_period ? "checked" : ""}><span class="ss"></span></div><div class="sl"><span class="sn">${this._eT("Show Full Period")} ${tip('Extends the X-axis end to cover the full period from the graph start, even when "now" is earlier. With Graph Start: tomorrow → end of tomorrow, week → next Monday 00:00, month → 1st of next month, year → the start of the next year. With Graph Start Hour or no anchor: end of today (midnight). Active in Date Picker (current period only) and Energy Sync as well. Bypassed when the Interval Picker is active. Note: graph_start=tomorrow automatically extends the window without this flag.')}</span></div></label>\n            <div class="r2 mt8"><div class="f"><label>${this._eT("Start Entity")} ${tip("Start the graph at the time held by this entity, such as an input_datetime, an input_button (its last press) or a timestamp sensor; an attribute works too (sensor.x.started_at). The graph grows from that moment and jumps when the entity changes. Replaces Graph Start. While the entity holds no time, or a future one, hours_to_show applies.")}</label><input id="graph_start_entity" type="text" placeholder="input_datetime.x" value="${escapeHtml(isStartEntity(card.graph_start) ? card.graph_start : "")}"></div>${card.graph_start ? `<div class="f"><label>${this._eT("Graph Span")} ${tip("How long the window runs from Graph Start: 48h, 2d, 1w, 1mo or 1y. Days, weeks and months follow the calendar, so 2d from Today ends at 00:00 the day after tomorrow. With Show Full Period, and always with Tomorrow, the axis covers the whole span; otherwise it ends at now and runs on as far as forecast values reach, up to the end of the span. Empty = the period of Graph Start. Not used while the Date Picker or Energy Date Sync sets the window: the field is greyed out and keeps its value.")}</label><input id="graph_span" type="text" placeholder="${card.show_date_picker || card.date_picker_group || card.sync_group || card.energy_date_sync ? escapeHtml(this._eT("Disabled")) : isStartEntity(card.graph_start) ? "" : card.graph_start === "week" ? "1w" : card.graph_start === "month" ? "1mo" : card.graph_start === "year" ? "1y" : "1d"}" value="${escapeHtml(card.graph_span ?? "")}"${card.show_date_picker || card.date_picker_group || card.sync_group || card.energy_date_sync ? " disabled" : ""}></div>` : ""}</div>\n          </div>\n          </div>\n          <div class="tc mtc ${mt === "overlay" ? "active" : ""}" data-mtc="overlay">\n          ${!isSpark ? `<div class="fg"><div class="fgl">${this._eT("Card Overlays")}</div>\n            <div class="sg">\n              <div class="overlay-row">\n                <label class="si"><div class="st"><input id="show_interval_picker" type="checkbox" ${card.show_interval_picker ? "checked" : ""}><span class="ss"></span></div><div class="sl"><span class="sn">${this._eT("Interval Picker")} ${tip("Shows predefined time interval buttons on the card. Hidden at runtime when Date Picker or Energy Date Sync is active (those take priority for time window control). The Group field next to the position keeps every card sharing that name on the same interval — receiving cards do not need the picker enabled, so one visible picker can drive the whole page.")}</span></div></label>\n                <div class="overlay-opt${card.show_interval_picker ? "" : " off"}"><div class="sw"><select id="interval_picker_position">${[ "left", "center", "right" ].map(v => mkOpt(v, card.interval_picker_position ?? "left", this._eT(v.charAt(0).toUpperCase() + v.slice(1)))).join("")}</select></div></div><input id="interval_picker_group" class="overlay-group-input" type="text" placeholder="${this._eT("Group")}" value="${escapeHtml(card.interval_picker_group ?? "")}">\n              </div>\n              <div class="overlay-row">\n                <label class="si"><div class="st"><input id="show_attribute_list" type="checkbox" ${card.show_attribute_list ? "checked" : ""}><span class="ss"></span></div><div class="sl"><span class="sn">${this._eT("Attribute List")} ${tip("Shows a compact dropdown list of attributes for entities.")}</span></div></label>\n                <div class="overlay-opt${card.show_attribute_list ? "" : " off"}"><div class="sw"><select id="attribute_list_position">${[ "left", "center", "right" ].map(v => mkOpt(v, card.attribute_list_position ?? "left", this._eT(v.charAt(0).toUpperCase() + v.slice(1)))).join("")}</select></div></div>\n              </div>\n              <div class="overlay-row">\n                <label class="si"><div class="st"><input id="show_pph_picker" type="checkbox" ${card.show_pph_picker ? "checked" : ""}><span class="ss"></span></div><div class="sl"><span class="sn">${this._eT("Points/Hour Picker")} ${tip("Shows a Points/Hour dropdown on the card itself, so the data resolution can be changed without opening the editor. Auto returns to the configured value. The selection persists per card and takes priority over Auto Scale while active. The Group field keeps the Points/Hour selection in sync across every card sharing that name — receivers do not need the picker visible, so one card can drive the page. Independent from the Group By picker's group.")}</span></div></label>\n                <div class="overlay-opt${card.show_pph_picker ? "" : " off"}"><div class="sw"><select id="pph_picker_position">${[ "left", "center", "right" ].map(v => mkOpt(v, card.pph_picker_position ?? "left", this._eT(v.charAt(0).toUpperCase() + v.slice(1)))).join("")}</select></div></div><input id="pph_picker_group" class="overlay-group-input" type="text" placeholder="${this._eT("Group")}" value="${escapeHtml(card.pph_picker_group ?? "")}">\n              </div>\n              <div class="overlay-row">\n                <label class="si"><div class="st"><input id="show_group_by_picker" type="checkbox" ${card.show_group_by_picker ? "checked" : ""}><span class="ss"></span></div><div class="sl"><span class="sn">${this._eT("Group By Picker")} ${tip("Shows a Group By dropdown on the card itself — switch between Interval, Hour, 2H/3H/4H/6H/12H, Date, Week, Month or Year bucketing without opening the editor. Auto returns to the configured value. The selection persists per card and takes priority over Auto Scale while active. The Group field keeps the Group By selection in sync across every card sharing that name — independent from the Points/Hour picker's group. The Group field is shared with the Points/Hour picker — one name keeps BOTH selections in sync across cards.")}</span></div></label>\n                <div class="overlay-opt${card.show_group_by_picker ? "" : " off"}"><div class="sw"><select id="group_by_picker_position">${[ "left", "center", "right" ].map(v => mkOpt(v, card.group_by_picker_position ?? "left", this._eT(v.charAt(0).toUpperCase() + v.slice(1)))).join("")}</select></div></div><input id="group_by_picker_group" class="overlay-group-input" type="text" placeholder="${this._eT("Group")}" value="${escapeHtml(card.group_by_picker_group ?? "")}">\n              </div>\n              ${isTL && !isSpark ? `<label class="si"><div class="st"><input id="brush_zoom" type="checkbox" ${card.brush_zoom !== false ? "checked" : ""}><span class="ss"></span></div><div class="sl"><span class="sn">${this._eT("Brush Zooming")} ${tip("Click and drag (desktop) or long-press and drag (mobile) on the graph to select a time range and zoom in. Double-click/double-tap resets to the original view.")}</span></div></label>` : ""}\n              ${isTL && !isSpark ? `<label class="si"><div class="st"><input id="drill_down" type="checkbox" ${card.drill_down ? "checked" : ""}><span class="ss"></span></div><div class="sl"><span class="sn">${this._eT("Drill Down")} ${tip("Click a single bucket on the graph to zoom into just that bucket — click a month bar to see its days, a day to see its hours. Double-click steps back out, same as brush zooming, and Zoom Sync carries the new window to grouped cards. Does nothing once the view is already a single bucket.")}</span></div></label>` : ""}\n              ${isTL && !isSpark ? `<label class="si"><div class="st"><input id="show_zoom_buttons" type="checkbox" ${card.show_zoom_buttons ? "checked" : ""}><span class="ss"></span></div><div class="sl"><span class="sn">${this._eT("Zoom Buttons")} ${tip("Adds small zoom in, zoom out and reset buttons to the top right of the chart. Each click halves or doubles the visible range around its centre; the reset button only appears once you have zoomed or drilled in, and returns the chart to its full window. Works alongside drag and double-click zooming, and is handy on touch screens where dragging needs a long press.")}</span></div></label>` : ""}\n              ${isPieLike ? `<label class="si"><div class="st"><input id="show_tooltip_total" type="checkbox" ${card.show_tooltip_total !== false ? "checked" : ""}><span class="ss"></span></div><div class="sl"><span class="sn">${this._eT("Center Total")} ${tip("Shows total value in the center of the chart. When off, Pie becomes a full pie instead of donut.")}</span></div></label>` : ""}\n              ${cm === "ranking" ? `<label class="si"><div class="st"><input id="show_tooltip_total" type="checkbox" ${card.show_tooltip_total !== false ? "checked" : ""}><span class="ss"></span></div><div class="sl"><span class="sn">${this._eT("Percentages")} ${tip("Shows percentage next to each bar and Share row in the hover tooltip.")}</span></div></label>` : ""}\n              ${cm === "radar" ? `<label class="si"><div class="st"><input id="show_tooltip_total" type="checkbox" ${card.show_tooltip_total !== false ? "checked" : ""}><span class="ss"></span></div><div class="sl"><span class="sn">${this._eT("Tooltip Total")} ${tip("Shows a Total row in the hover tooltip.")}</span></div></label>` : ""}\n              ${isTL && card.brush_zoom !== false ? `<div class="overlay-row">\n                <label class="si"><div class="st"><input id="zoom_sync" type="checkbox" ${card.zoom_sync ? "checked" : ""}><span class="ss"></span></div><div class="sl"><span class="sn">${this._eT("Zoom Sync")} ${tip("When you brush-zoom or double-click to reset on this card, the same time window is applied to all other cards sharing the group name. Group is optional — leave empty to sync with every other ungrouped card.")}</span></div></label>\n                <div class="overlay-opt${card.zoom_sync ? "" : " off"}"><input id="zoom_sync_group" type="text" placeholder="${this._eT("All cards")}" value="${escapeHtml(card.zoom_sync_group ?? "")}"></div>\n              </div>` : ""}\n              ${isTL ? `<div class="overlay-row">\n                <label class="si"><div class="st"><input id="scroll_sync" type="checkbox" ${card.scroll_sync ? "checked" : ""}><span class=\"ss\"></span></div><div class=\"sl\"><span class=\"sn\">${this._eT("Scroll Sync")} ${tip("Mirrors horizontal scrolling across all other cards in the same group. Most useful when Max Visible Interval is set on each card so they're actually scrollable. The scroll position is shared as a proportion (0–100% of the total range), so cards with different hours_to_show still land at the same relative point.")}</span></div></label>\n                <div class="overlay-opt${card.scroll_sync ? "" : " off"}"><input id="scroll_sync_group" type="text" placeholder="${this._eT("All cards")}" value="${escapeHtml(card.scroll_sync_group ?? "")}"></div>\n              </div>` : ""}\n            </div>\n            ${card.show_interval_picker ? `<div class="fg0 mt8"><label>${this._eT("Visible Intervals")} ${tip("Select which time interval buttons to show. Leave all selected for the full set. Deselect intervals to keep the picker compact on mobile.")}</label><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px" id="interval-chips">${[ "15m", "30m", "1H", "2H", "4H", "8H", "12H", "24H", "3D", "7D", "14D", "30D", "90D", "6M", "1Y" ].map(l => {
       const opts = card.interval_options;
       const defaultShort = [ "1H", "2H", "4H", "8H", "12H", "24H", "7D" ];
       const on = opts && Array.isArray(opts) && opts.length ? opts.map(canonIntervalLabel).includes(l) : defaultShort.includes(l);
@@ -23729,6 +23785,17 @@ class StatisticsGraphChartCardEditor extends HTMLElement {
     this._on("graph_start_hour", "input", debounced);
     this._on("graph_end_hour", "input", debounced);
     this._on("graph_span", "input", debounced);
+    const startInp = this.shadowRoot.getElementById("graph_start_entity");
+    if (startInp) {
+      startInp.addEventListener("input", () => {
+        const v = startInp.value.trim();
+        startInp.style.borderColor = v && !isStartEntity(v) ? "var(--error-color, #db4437)" : "";
+      });
+      this._on("graph_start_entity", "input", debounced);
+      this.shadowRoot.getElementById("graph_start")?.addEventListener("change", (ev) => {
+        if (!isStartEntity(ev.target.value)) startInp.value = "";
+      });
+    }
     const spanInp = this.shadowRoot.getElementById("graph_span");
     if (spanInp) {
       const spanCheck = () => { const v = spanInp.value.trim(); const b = v ? parseGraphSpan(v) : null; spanInp.style.borderColor = v && (!b || b.ms > 3660 * 86400000) ? "var(--error-color, #db4437)" : ""; };
@@ -25015,7 +25082,12 @@ class StatisticsGraphChartCardEditor extends HTMLElement {
       graph_end_hour: (() => { const v = gv("graph_end_hour"); if (!v) return null; const n = parseFloat(v); return isNaN(n) ? v : n; })(),
       year_start_month: this._numOrNull(gv("year_start_month")),
       year_start_day: this._numOrNull(this.shadowRoot.querySelector(".ys-day")?.value ?? PREV.year_start_day),
-      graph_start: gv("graph_start") || void 0,
+      graph_start: (() => {
+        const ent = (gv("graph_start_entity") || "").trim();
+        if (isStartEntity(ent)) return ent;
+        const v = gv("graph_start");
+        return v && !isStartEntity(v) ? v : void 0;
+      })(),
       graph_span: (() => { const v = gv("graph_span"); return v != null && String(v).trim() ? String(v).trim() : void 0; })(),
       show_full_period: g("show_full_period")?.checked ?? false,
       bar_spacing: this._numOrNull(gv("bar_spacing")),
