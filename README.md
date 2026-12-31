@@ -1408,6 +1408,7 @@ What each entry of `annotations` can contain:
 | `label_color`, `label_font_size`, `label_opacity` | all | Look of the label | as the line, `10`, – |
 | `label_position` | threshold, event | `left`, `right` or `top`, `bottom` | `right`, `top` |
 | `line_width`, `line_style` | threshold, event | Width in pixels; `solid`, `dashed` or `dotted` | `1.5`; `dashed` for a threshold, `dotted` for an event |
+| `behind` | all | `true` = draw the line or area behind the lines and bars of the entities; the label stays in front | `false` |
 | `y_axis` | threshold, band | `secondary` = use the right axis | left axis |
 
 ## Entity options
