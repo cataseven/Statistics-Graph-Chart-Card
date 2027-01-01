@@ -2029,6 +2029,6 @@ If you like the card, give it a ⭐ on GitHub or buy me a coffee. Both keep it g
 
 <a href="https://www.buymeacoffee.com/cataseven" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="50"></a>
 
-Thanks to [@andyblac](https://github.com/andyblac), who wrote the first version of the wiki.
+Thanks to [@andyblac](https://github.com/andyblac), who wrote the first version of the wiki ([discussion #329](https://github.com/cataseven/Statistics-Graph-Chart-Card/discussions/329)).
 
 [![Star History Chart](https://api.star-history.com/svg?repos=cataseven/Statistics-Graph-Chart-Card&type=date&legend=top-left)](https://www.star-history.com/#cataseven/Statistics-Graph-Chart-Card&type=date&legend=top-left)
